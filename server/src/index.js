@@ -13,6 +13,7 @@ import cartRoutes from './routes/cart.js';
 import orderRoutes from './routes/orders.js';
 import extrasRoutes from './routes/extras.js';
 import mcpRoutes from './routes/mcp.js';
+import chatRoutes from './routes/chat.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -72,7 +73,7 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api', extrasRoutes);
 app.use('/mcp', mcpRoutes);
-// Step 6 will mount /api/chat here
+app.use('/api/chat', chatRoutes);
 
 // 404 fallback (Express 5-safe — never use app.get('*'))
 app.use((req, res) => {
