@@ -12,6 +12,7 @@ import restaurantRoutes from './routes/restaurants.js';
 import cartRoutes from './routes/cart.js';
 import orderRoutes from './routes/orders.js';
 import extrasRoutes from './routes/extras.js';
+import mcpRoutes from './routes/mcp.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 const app = express();
@@ -34,7 +35,7 @@ app.use(
       return callback(new Error(`CORS blocked origin: ${origin}`));
     },
     credentials: true,
-    allowedHeaders: ['Content-Type', 'Authorization', 'Mcp-Session-Id', 'Last-Event-ID'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Mcp-Session-Id', 'Mcp-Protocol-Version', 'Last-Event-ID'],
     exposedHeaders: ['Mcp-Session-Id'],
   })
 );
@@ -70,8 +71,7 @@ app.use('/api', restaurantRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api', extrasRoutes);
-
-// Step 5 will mount /mcp here
+app.use('/mcp', mcpRoutes);
 // Step 6 will mount /api/chat here
 
 // 404 fallback (Express 5-safe — never use app.get('*'))
@@ -92,6 +92,7 @@ async function start() {
   httpServer = app.listen(PORT, () => {
     console.log(`Twiggy Genie API running on http://localhost:${PORT}`);
     console.log(`Health check: http://localhost:${PORT}/api/health`);
+    console.log(`MCP endpoint: http://localhost:${PORT}/mcp`);
   });
 }
 
