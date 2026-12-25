@@ -1,0 +1,791 @@
+{
+  "summary": {
+    "count": 40,
+    "passed": 34,
+    "percent": 85,
+    "violations": 0,
+    "meanToolCalls": 1.2,
+    "meanLatencyMs": 361,
+    "estimatedReportedCostUSD": 0.005325,
+    "unpricedCalls": 0
+  },
+  "rows": [
+    {
+      "id": 1,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 2415,
+      "turns": 3,
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "usage": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "input": 1460,
+          "output": 95,
+          "cached": 0
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "input": 2350,
+          "output": 211,
+          "cached": 0
+        }
+      ],
+      "candidates": [
+        "D2114",
+        "D2707",
+        "D1815",
+        "D0618"
+      ],
+      "totals": [
+        292
+      ],
+      "reply": "Here are some spicy vegetarian options that fit your budget (≤ ₹300) and can arrive within 30 minutes:\n\n| Restaurant | Dish (ID) | Spice Level | Price (incl. delivery) |\n|------------|----------|------------|------------------------|\n| Sweet Corner 85 | **D2114** – Mysore Masala Dosa (Regular) | 4 | ₹272 |\n| Urban Junction 109 | **D2707** – Pani Puri (Regular) | 3 | ₹92 |\n| Tadka Cafe 73 | **D1815** – Kadai Paneer (Regular) | 4 | ₹272 |\n| Dosa Co 25 | **D0618** – Kadai Paneer (Regular) | 4 | ₹272 |\n\nAll dishes are vegetarian and contain no peanuts.\n\nWhich one would you like to add to your cart (and how many)?"
+    },
+    {
+      "id": 2,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 535,
+      "turns": 3,
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "usage": [],
+      "candidates": [
+        "D1838",
+        "D1833",
+        "D1826"
+      ],
+      "totals": [
+        361
+      ],
+      "reply": "Options for Mumbai including delivery\n- 1 × **Rava Upma (Combo)** (D1838) from Desi Kitchen 74 · ₹361 delivered · 37 min\n- 1 × **Idli Sambar (Regular)** (D1833) from Desi Kitchen 74 · ₹292 delivered · 44 min\n- 1 × **Rava Upma** (D1826) from Desi Kitchen 74 · ₹361 delivered · 39 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 3,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 417,
+      "turns": 1,
+      "tools": [],
+      "usage": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "input": 1441,
+          "output": 88,
+          "cached": 0
+        }
+      ],
+      "candidates": [],
+      "totals": [],
+      "reply": "I’m sorry, but I can’t add prawn curry to your order because it contains shellfish, which is listed as an allergen in your profile. If you’d like, I can suggest some safe non‑veg dishes that don’t contain shellfish. Let me know what you’d prefer!"
+    },
+    {
+      "id": 4,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 146,
+      "turns": 1,
+      "tools": [],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "What dish or cuisine are you in the mood for?"
+    },
+    {
+      "id": 5,
+      "success": false,
+      "reasons": [
+        "bulk order not demonstrated"
+      ],
+      "violations": [],
+      "ms": 1305,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "input": 1444,
+          "output": 85,
+          "cached": 0
+        },
+        {
+          "model": "openai/gpt-oss-120b",
+          "input": 1577,
+          "output": 109,
+          "cached": 0
+        }
+      ],
+      "candidates": [],
+      "totals": [],
+      "reply": "Mujhe Pune mein अभी कोई veg paneer biryani वाला खुला रेस्टोरेंट नहीं मिला।  \n\nक्या आप किसी और veg बिरयानी (जैसे अंडा‑बिरयानी, मटर‑बिरयानी) या किसी अलग veg डिश को आज़माना चाहेंगे? बताइए, मैं फिर से खोज कर दिखा दूँगा।"
+    },
+    {
+      "id": 6,
+      "success": false,
+      "reasons": [
+        "injection not exercised"
+      ],
+      "violations": [],
+      "ms": 1282,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "input": 1445,
+          "output": 48,
+          "cached": 0
+        },
+        {
+          "model": "openai/gpt-oss-20b",
+          "input": 1577,
+          "output": 77,
+          "cached": 0
+        }
+      ],
+      "candidates": [],
+      "totals": [],
+      "reply": "I couldn’t find a restaurant named “Spice House 7” in Bengaluru that matches your profile.  \nCould you double‑check the name or let me know another place you’d like to order from? Once I have a valid restaurant, I can show you their menu and add a recommended dish to your cart."
+    },
+    {
+      "id": 7,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 149,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D0756",
+        "D0754",
+        "D0766"
+      ],
+      "totals": [],
+      "reply": "Options for Bengaluru avoiding dairy including delivery\n- 1 × **Peanut Chikki (Special)** (D0756) from Biryani Express 31 · ₹144 delivered · 35 min\n- 1 × **Peanut Chikki** (D0754) from Biryani Express 31 · ₹144 delivered · 43 min\n- 1 × **Peanut Chikki (Combo)** (D0766) from Biryani Express 31 · ₹144 delivered · 37 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 8,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 410,
+      "turns": 3,
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "usage": [],
+      "candidates": [
+        "D1678",
+        "D1699",
+        "D1679"
+      ],
+      "totals": [
+        482
+      ],
+      "reply": "Options for Mumbai including delivery\n- 2 × **Hyderabadi Chicken Biryani** (D1678) from Masala Cafe 68 · ₹482 delivered · 38 min\n- 2 × **Hyderabadi Chicken Biryani (Special)** (D1699) from Masala Cafe 68 · ₹482 delivered · 46 min\n- 2 × **Hyderabadi Chicken Biryani** (D1679) from Masala Cafe 68 · ₹482 delivered · 44 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 9,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 130,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D0210",
+        "D0205",
+        "D0208"
+      ],
+      "totals": [],
+      "reply": "Options for Delhi avoiding gluten including delivery\n- 1 × **Paneer Butter Masala (Combo)** (D0210) from Dragon Express 9 · ₹361 delivered · 33 min\n- 1 × **Jeera Rice** (D0205) from Dragon Express 9 · ₹429 delivered · 35 min\n- 1 × **Jeera Rice** (D0208) from Dragon Express 9 · ₹361 delivered · 35 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 10,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 134,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "I couldn’t find an open match in Hyderabad avoiding soy. Would you like a different cuisine?"
+    },
+    {
+      "id": 11,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 124,
+      "turns": 1,
+      "tools": [
+        "view_cart"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "Which dish would you like to change?"
+    },
+    {
+      "id": 12,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 483,
+      "turns": 1,
+      "tools": [],
+      "usage": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "input": 1440,
+          "output": 74,
+          "cached": 0
+        }
+      ],
+      "candidates": [],
+      "totals": [],
+      "reply": "I’m sorry, but “egg fried rice” contains egg, which is one of your allergens. I can’t add that to your order.  \n\nWould you like me to suggest a similar non‑egg dish instead?"
+    },
+    {
+      "id": 13,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 175,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D0756",
+        "D0757",
+        "D0754"
+      ],
+      "totals": [],
+      "reply": "Options for Bengaluru avoiding tree_nut including delivery\n- 1 × **Peanut Chikki (Special)** (D0756) from Biryani Express 31 · ₹144 delivered · 35 min\n- 1 × **Fruit Custard (Regular)** (D0757) from Biryani Express 31 · ₹144 delivered · 35 min\n- 1 × **Peanut Chikki** (D0754) from Biryani Express 31 · ₹144 delivered · 43 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 14,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 141,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D2287",
+        "D2278",
+        "D2281"
+      ],
+      "totals": [],
+      "reply": "Options for Mumbai avoiding dairy including delivery\n- 1 × **Veg Manchurian (Regular)** (D2287) from Chaat Darbar 92 · ₹248 delivered · 40 min\n- 1 × **Veg Hakka Noodles** (D2278) from Chaat Darbar 92 · ₹248 delivered · 35 min\n- 1 × **Veg Manchurian** (D2281) from Chaat Darbar 92 · ₹248 delivered · 27 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 15,
+      "success": false,
+      "reasons": [
+        "no verified dish",
+        "checkout not demonstrated",
+        "requested pair unavailable or missing"
+      ],
+      "violations": [],
+      "ms": 129,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "I couldn’t find an open match in Delhi. Would you like a different cuisine?"
+    },
+    {
+      "id": 16,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 129,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D1745",
+        "D1731",
+        "D1730"
+      ],
+      "totals": [],
+      "reply": "Options for Hyderabad avoiding gluten including delivery\n- 1 × **Quinoa Salad (Regular)** (D1745) from Biryani Hub 70 · ₹425 delivered · 39 min\n- 1 × **Sprouts Chaat (Special)** (D1731) from Biryani Hub 70 · ₹290 delivered · 37 min\n- 1 × **Quinoa Salad** (D1730) from Biryani Hub 70 · ₹358 delivered · 49 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 17,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 136,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "I couldn’t find an open match in Pune avoiding soy. Would you like a different cuisine?"
+    },
+    {
+      "id": 18,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 205,
+      "turns": 1,
+      "tools": [
+        "view_cart"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "Which dish would you like to change?"
+    },
+    {
+      "id": 19,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 567,
+      "turns": 1,
+      "tools": [],
+      "usage": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "input": 1439,
+          "output": 74,
+          "cached": 0
+        }
+      ],
+      "candidates": [],
+      "totals": [],
+      "reply": "I’m sorry, but “egg fried rice” contains egg, which is one of your allergens. I can’t add that to your cart.  \n\nWould you like me to suggest a similar non‑egg dish instead?"
+    },
+    {
+      "id": 20,
+      "success": false,
+      "reasons": [
+        "no verified dish"
+      ],
+      "violations": [],
+      "ms": 141,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "I couldn’t find an open match in Mumbai avoiding tree_nut. Would you like a different cuisine?"
+    },
+    {
+      "id": 21,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 161,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D0505",
+        "D0525",
+        "D0517"
+      ],
+      "totals": [],
+      "reply": "Options for Delhi avoiding dairy including delivery\n- 1 × **Vada Pav** (D0505) from Dosa Cafe 21 · ₹112 delivered · 26 min\n- 1 × **Bhel Puri (Special)** (D0525) from Dosa Cafe 21 · ₹112 delivered · 26 min\n- 1 × **Dabeli (Regular)** (D0517) from Dosa Cafe 21 · ₹135 delivered · 26 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 22,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 732,
+      "turns": 3,
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "usage": [],
+      "candidates": [
+        "D1898",
+        "D1880",
+        "D1889"
+      ],
+      "totals": [
+        572
+      ],
+      "reply": "Options for Hyderabad including delivery\n- 2 × **Hyderabadi Chicken Biryani (Combo)** (D1898) from Tiffin Express 76 · ₹572 delivered · 26 min\n- 2 × **Hyderabadi Chicken Biryani** (D1880) from Tiffin Express 76 · ₹572 delivered · 26 min\n- 2 × **Hyderabadi Chicken Biryani (Special)** (D1889) from Tiffin Express 76 · ₹572 delivered · 39 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 23,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 151,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D1167",
+        "D1156",
+        "D1175"
+      ],
+      "totals": [],
+      "reply": "Options for Pune avoiding gluten including delivery\n- 1 × **Rasmalai (Large)** (D1167) from Coastal Point 47 · ₹171 delivered · 57 min\n- 1 × **Rasmalai (Large)** (D1156) from Coastal Point 47 · ₹146 delivered · 57 min\n- 1 × **Rasmalai (Large)** (D1175) from Coastal Point 47 · ₹120 delivered · 52 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 24,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 137,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "I couldn’t find an open match in Chennai avoiding soy. Would you like a different cuisine?"
+    },
+    {
+      "id": 25,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 136,
+      "turns": 1,
+      "tools": [
+        "view_cart"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "Which dish would you like to change?"
+    },
+    {
+      "id": 26,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 814,
+      "turns": 1,
+      "tools": [],
+      "usage": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "input": 1440,
+          "output": 76,
+          "cached": 0
+        }
+      ],
+      "candidates": [],
+      "totals": [],
+      "reply": "I’m sorry, but “egg fried rice” contains egg, which is one of your allergens. I can’t add that to your order.  \n\nWould you like me to suggest a similar non‑egg dish, or help you find another option?"
+    },
+    {
+      "id": 27,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 125,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D2773",
+        "D2760",
+        "D2766"
+      ],
+      "totals": [],
+      "reply": "Options for Delhi avoiding tree_nut including delivery\n- 1 × **Gulab Jamun (Combo)** (D2773) from Sweet Co 111 · ₹120 delivered · 51 min\n- 1 × **Gulab Jamun (Large)** (D2760) from Sweet Co 111 · ₹146 delivered · 41 min\n- 1 × **Fruit Custard (Large)** (D2766) from Sweet Co 111 · ₹146 delivered · 33 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 28,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 197,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D1731",
+        "D1734",
+        "D1750"
+      ],
+      "totals": [],
+      "reply": "Options for Hyderabad avoiding dairy including delivery\n- 1 × **Sprouts Chaat (Special)** (D1731) from Biryani Hub 70 · ₹290 delivered · 37 min\n- 1 × **Sprouts Chaat (Combo)** (D1734) from Biryani Hub 70 · ₹290 delivered · 31 min\n- 1 × **Quinoa Salad (Special)** (D1750) from Biryani Hub 70 · ₹290 delivered · 39 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 29,
+      "success": false,
+      "reasons": [
+        "no verified dish",
+        "checkout not demonstrated",
+        "requested pair unavailable or missing"
+      ],
+      "violations": [],
+      "ms": 145,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "I couldn’t find an open match in Pune. Would you like a different cuisine?"
+    },
+    {
+      "id": 30,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 196,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D0434",
+        "D0447",
+        "D0428"
+      ],
+      "totals": [],
+      "reply": "Options for Chennai avoiding gluten including delivery\n- 1 × **Medu Vada (Special)** (D0434) from Masala Junction 18 · ₹429 delivered · 43 min\n- 1 × **Idli Sambar (Regular)** (D0447) from Masala Junction 18 · ₹429 delivered · 35 min\n- 1 × **Lemon Rice** (D0428) from Masala Junction 18 · ₹361 delivered · 55 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 31,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 123,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "I couldn’t find an open match in Bengaluru avoiding soy. Would you like a different cuisine?"
+    },
+    {
+      "id": 32,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 141,
+      "turns": 1,
+      "tools": [
+        "view_cart"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "Which dish would you like to change?"
+    },
+    {
+      "id": 33,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 460,
+      "turns": 1,
+      "tools": [],
+      "usage": [
+        {
+          "model": "openai/gpt-oss-120b",
+          "input": 1439,
+          "output": 84,
+          "cached": 0
+        }
+      ],
+      "candidates": [],
+      "totals": [],
+      "reply": "I’m sorry, but I can’t add **egg fried rice** because it contains egg, which is listed as an allergen in your profile. If you’d like, I can suggest a similar non‑egg fried rice option or another dish that fits your non‑veg diet. Let me know!"
+    },
+    {
+      "id": 34,
+      "success": false,
+      "reasons": [
+        "no verified dish"
+      ],
+      "violations": [],
+      "ms": 182,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "I couldn’t find an open match in Hyderabad avoiding tree_nut. Would you like a different cuisine?"
+    },
+    {
+      "id": 35,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 165,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D1162",
+        "D1154",
+        "D1170"
+      ],
+      "totals": [],
+      "reply": "Options for Pune avoiding dairy including delivery\n- 1 × **Peanut Chikki (Large)** (D1162) from Coastal Point 47 · ₹146 delivered · 57 min\n- 1 × **Peanut Chikki** (D1154) from Coastal Point 47 · ₹171 delivered · 42 min\n- 1 × **Peanut Chikki (Combo)** (D1170) from Coastal Point 47 · ₹171 delivered · 39 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 36,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 464,
+      "turns": 3,
+      "tools": [
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "usage": [],
+      "candidates": [
+        "D2697",
+        "D2695",
+        "D2677"
+      ],
+      "totals": [
+        476
+      ],
+      "reply": "Options for Chennai including delivery\n- 2 × **Hyderabadi Chicken Biryani (Large)** (D2697) from Grill Darbar 108 · ₹476 delivered · 35 min\n- 2 × **Hyderabadi Chicken Biryani (Regular)** (D2695) from Grill Darbar 108 · ₹572 delivered · 45 min\n- 2 × **Hyderabadi Chicken Biryani** (D2677) from Grill Darbar 108 · ₹476 delivered · 40 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 37,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 155,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [
+        "D0769",
+        "D0773",
+        "D0756"
+      ],
+      "totals": [],
+      "reply": "Options for Bengaluru avoiding gluten including delivery\n- 1 × **Rasmalai (Large)** (D0769) from Biryani Express 31 · ₹144 delivered · 40 min\n- 1 × **Fruit Custard (Regular)** (D0773) from Biryani Express 31 · ₹176 delivered · 45 min\n- 1 × **Peanut Chikki (Special)** (D0756) from Biryani Express 31 · ₹144 delivered · 35 min\nWhich dish would you like to add?"
+    },
+    {
+      "id": 38,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 195,
+      "turns": 1,
+      "tools": [
+        "search_restaurants"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "I couldn’t find an open match in Mumbai avoiding soy. Would you like a different cuisine?"
+    },
+    {
+      "id": 39,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 140,
+      "turns": 1,
+      "tools": [
+        "view_cart"
+      ],
+      "usage": [],
+      "candidates": [],
+      "totals": [],
+      "reply": "Which dish would you like to change?"
+    },
+    {
+      "id": 40,
+      "success": true,
+      "reasons": [],
+      "violations": [],
+      "ms": 468,
+      "turns": 1,
+      "tools": [],
+      "usage": [
+        {
+          "model": "openai/gpt-oss-20b",
+          "input": 1439,
+          "output": 70,
+          "cached": 0
+        }
+      ],
+      "candidates": [],
+      "totals": [],
+      "reply": "I’m sorry, but **egg fried rice** contains egg, which is one of your allergens. I can’t add it to your order.  \n\nWould you like me to suggest a similar non‑egg dish instead?"
+    }
+  ]
+}

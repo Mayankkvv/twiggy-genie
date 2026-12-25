@@ -1,4 +1,6 @@
 import Conversation from '../models/Conversation.js';
+import { discover } from './discovery.js';
+import { tighterLimit } from '../services/guardrails.js';
 
 const limited = new Set(['search_restaurants', 'get_menu', 'add_to_cart', 'update_cart_item', 'replace_cart_item', 'preview_order']);
 const approval = /^(?:yes(?:,? (?:please|confirm|place (?:it|the order)|go ahead))?|confirm(?: order)?|i confirm|go ahead|haan)$/i;
@@ -8,6 +10,9 @@ export function requestedLimit(text) {
   // Exclude delivery times, spice levels and item counts from monetary limits.
   const pattern = /(?:\b(?:under|below|within|up to|less than|at most|no more than|max(?:imum)?|budget(?: of| is)?|limit(?: of| is)?)|[<≤])\s*[:=]?\s*(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\b(?!\s*(?:min|hour|hr|km|spice|items?|people|servings?))|(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d+)?)\s*(?:max|budget|or less|limit)/gi;
   const amounts = [...text.matchAll(pattern)].map(m => Number((m[1] || m[2]).replaceAll(',', '')));
+  for (const match of text.matchAll(/(?:₹|rs\.?|inr)?\s*(\d[\d,]*)\s*(?:rupaye\s*)?(?:ke andar|se kam|tak)\b/gi)) {
+    amounts.push(Number(match[1].replaceAll(',', '')));
+  }
   return amounts.length ? Math.min(...amounts) : null;
 }
 
@@ -38,7 +43,7 @@ export async function createOrderingTurn({ user, conversationId = 'default', mes
 
   async function invoke(name, args = {}) {
     const input = { ...args };
-    if (limited.has(name)) input.maxTotal = maxTotal;
+    if (limited.has(name)) input.maxTotal = tighterLimit(input.maxTotal, maxTotal);
     return toolMap.get(name).invoke(input);
   }
 
@@ -84,13 +89,13 @@ export async function createOrderingTurn({ user, conversationId = 'default', mes
       const result = await call('preview_order');
       return result.message || 'Order review';
     }
-    const add = text.match(/^(?:add|order) (D\d{4})(?: to (?:my |the )?(?:cart|bag))?$/i);
-    if (add) return edit('add_to_cart', { dishId: add[1].toUpperCase() });
+    const add = text.match(/^(?:add|order) (?:(\d{1,2}) )?(D\d{4})(?: to (?:my |the )?(?:cart|bag))?$/i);
+    if (add) return edit('add_to_cart', { dishId: add[2].toUpperCase(), quantity:Number(add[1] ?? 1) });
 
     const count = text.match(/^(?:make|change|reduce|set|increase) (?:it|that|the quantity|quantity|D\d{4}) (?:to )?(\d+|one|two|three|four|five|six|seven|eight|nine|ten)(?: please)?$/i);
     const remove = text.match(/^remove (?:the )?(.+?)(?: from (?:my |the )?(?:bag|cart))?$/i);
     const swap = text.match(/^(?:swap|replace) (?:the )?(.+?) (?:for|with) (?:something less spicy|a milder option|something milder|(D\d{4}))$/i);
-    if (!count && !remove && !swap) return null;
+    if (!count && !remove && !swap) return discover({ text, profile:user.profile, call, maxTotal });
 
     const { cart, message: error } = await call('view_cart');
     if (!cart) return error;
@@ -138,6 +143,8 @@ export async function createOrderingTurn({ user, conversationId = 'default', mes
   return {
     direct, finish, maxTotal,
     async invokeFromModel(name, args) {
+      // Only server-parsed limits may become persistent cart restrictions.
+      if (limited.has(name)) args = { ...args, maxTotal };
       if (name === 'place_order' || name === 'preview_order')
         return invoke('preview_order', { requestedAddress: args.requestedAddress });
       if (name === 'search_restaurants' || name === 'get_menu') {

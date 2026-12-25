@@ -87,7 +87,7 @@ function useChatSize(panel, open) {
   return { size: bounds ? size : '40%', divider };
 }
 
-export default function GenieAssistant({ onToolMutation }) {
+export default function GenieAssistant(props) {
   const [mode, setMode] = useState('invite');
   const launcher = useRef(null);
   const panel = useRef(null);
@@ -161,7 +161,7 @@ export default function GenieAssistant({ onToolMutation }) {
         >
           {divider}
           <div className="genie-panel-body relative h-full">
-            <ChatSidebar onToolMutation={onToolMutation} onClose={close} />
+            <ChatSidebar {...props} onClose={close} visible={open} />
           </div>
         </div>
       )}

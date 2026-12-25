@@ -1,5 +1,7 @@
+import VoiceInput from './VoiceInput.jsx';
+import ChatOrder from './ChatOrder.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { Volume2, Loader2, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { streamChat } from '../lib/api.js';
 import ToolCallCard from './ToolCallCard.jsx';
 
@@ -31,6 +33,19 @@ const QUICK_PROMPTS = [
   ['Order my usual', 'Order my usual!'],
   ['Test address', 'Preview my cart delivered to 221B Baker Street.'],
 ];
+
+function mealPrompt() {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date()));
+  const meal = hour < 5 ? 'late snack' : hour < 11 ? 'breakfast' : hour < 16 ? 'lunch' : hour < 19 ? 'snack' : 'dinner';
+  return ['Ideas for ' + meal, 'Suggest safe ' + meal + ' options open now within my saved budget, including delivery.'];
+}
+
+function readReply(text) {
+  window.speechSynthesis.cancel();
+  const speech = new SpeechSynthesisUtterance(text.replace(/[*#`|]/g, '').replaceAll('₹', ' rupees '));
+  speech.lang = 'en-IN';
+  window.speechSynthesis.speak(speech);
+}
 
 function renderInline(text) {
   // Safe inline renderer for **bold** and `code`
@@ -127,7 +142,7 @@ function SafeMarkdown({ text }) {
   );
 }
 
-export default function ChatSidebar({ onToolMutation, onClose }) {
+export default function ChatSidebar({ onToolMutation, onClose, visible, ...orderProps }) {
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
@@ -150,6 +165,9 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, sending, statusNote]);
+
+  useEffect(() => () => window.speechSynthesis?.cancel(), [visible]);
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const sendMessage = async (textOverride) => {
     const text = (textOverride ?? input).trim();
@@ -189,7 +207,12 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
         history,
         signal: controller.signal,
         onEvent: (eventName, payload) => {
-          if (eventName === 'tool_start') {
+          if (eventName === 'reply_start') {
+            patchAssistant(m => ({ ...m, content: '' }));
+          } else if (eventName === 'reply_delta') {
+            patchAssistant(m => ({ ...m, content: m.content + payload.text }));
+          } else if (eventName === 'tool_start') {
+            patchAssistant(m => ({ ...m, content: '' }));
             patchAssistant((m) => ({
               ...m,
               traces: [...m.traces, { ...payload, status: 'running', ok: true }],
@@ -279,6 +302,8 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
         </div>
       </div>
 
+      {visible && <ChatOrder {...orderProps} />}
+
       {/* Messages */}
       <div className="flex-1 overflow-y-auto thin-scroll p-4 space-y-4">
         {messages.map((m) => (
@@ -305,7 +330,16 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
                 {m.role === 'user' ? (
                   <p className="leading-relaxed whitespace-pre-wrap">{m.content}</p>
                 ) : (
-                  <SafeMarkdown text={m.content} />
+                  <>
+                    <SafeMarkdown text={m.content} />
+                    {window.speechSynthesis && (!sending || m !== messages.at(-1)) && (
+                      <button type="button" title="Read aloud or stop" aria-label="Read aloud or stop"
+                        className="text-slate-500 mt-1 cursor-pointer hover:text-orange-600"
+                        onClick={() => window.speechSynthesis.speaking ? window.speechSynthesis.cancel() : readReply(m.content)}>
+                        <Volume2 size={13} />
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             )}
@@ -314,7 +348,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
           </div>
         ))}
 
-        {sending && (
+        {sending && !messages.at(-1)?.content && (
           <div role="status" className="flex items-center gap-2 text-xs text-orange-700 py-1">
             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
             <span>{statusNote}</span>
@@ -325,7 +359,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
 
       {/* Quick Prompts */}
       <div className="genie-prompts thin-scroll grid gap-1.5 border-t border-slate-200 px-3 pt-3 pb-2">
-        {QUICK_PROMPTS.map(([label, prompt]) => (
+        {[mealPrompt(), ...QUICK_PROMPTS].map(([label, prompt]) => (
           <button
             key={label}
             title={prompt}
@@ -346,8 +380,9 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
           e.preventDefault();
           sendMessage();
         }}
-        className="p-3 pt-1 flex gap-2"
+        className="relative p-3 pt-1 flex gap-2"
       >
+        {visible && <VoiceInput disabled={sending} onTranscript={setInput} />}
         <input
           type="text"
           placeholder="Ask Genie for a meal..."

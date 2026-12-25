@@ -73,6 +73,7 @@ export async function formatCartResponse(cart, user, restaurantDoc = null) {
     restaurantName: restaurant?.name || cart.restaurantName,
     restaurantIsOpen: restaurant ? Boolean(restaurant.is_open) : null,
     maxTotal: cart.maxTotal ?? null,
+    groupExpiresAt: cart.groupExpiresAt > new Date() ? cart.groupExpiresAt.toISOString() : undefined,
     items: cart.items.map((item) => ({
       dishId: item.dishId,
       name: item.name,
@@ -103,17 +104,31 @@ export async function viewCart({ user }) {
   return formatCartResponse(cart, user);
 }
 
-async function saveCart(cart, maxTotal) {
+async function saveCart(cart, maxTotal, sharedCart) {
   const limit = tighterLimit(cart.maxTotal, maxTotal);
   const subtotal = cart.items.reduce((sum, line) => sum + line.quantity * line.price, 0);
   checkTotal(subtotal + calculateDeliveryFee(subtotal), limit);
   cart.maxTotal = limit;
   cart.checkoutId = null;
+  if (sharedCart) {
+    const result = await Cart.updateOne({
+      _id: sharedCart._id, userId:sharedCart.userId, restaurantId:sharedCart.restaurantId,
+      updatedAt:sharedCart.updatedAt, groupDigest:sharedCart.groupDigest,
+      groupExpiresAt:{ $gt:new Date() }, checkoutId:null,
+    }, { $set:{ items:cart.items } });
+    if (!result.matchedCount) throw new ServiceError(409, 'GROUP_CHANGED', 'Refresh the group.');
+    return;
+  }
+  if (cart.isModified('restaurantId')) {
+    cart.groupDigest = undefined;
+    cart.groupExpiresAt = undefined;
+  }
   await cart.save();
 }
 
 export async function addToCart({
   user,
+  sharedCart,
   dishId,
   quantity,
   replaceDishId,
@@ -209,7 +224,7 @@ export async function addToCart({
     });
   }
 
-  await saveCart(cart, maxTotal);
+  await saveCart(cart, maxTotal, sharedCart);
   return formatCartResponse(cart.toObject(), user, restaurant);
 }
 
@@ -266,6 +281,8 @@ export async function removeFromCart({ user, dishId }) {
     cart.restaurantId = null;
     cart.restaurantName = null;
     cart.maxTotal = null;
+    cart.groupDigest = undefined;
+    cart.groupExpiresAt = undefined;
   }
 
   cart.checkoutId = null;
@@ -276,7 +293,8 @@ export async function removeFromCart({ user, dishId }) {
 export async function clearCart({ user }) {
   await Cart.findOneAndUpdate(
     { userId: user._id },
-    { $set: { restaurantId: null, restaurantName: null, items: [], maxTotal: null, checkoutId: null } },
+    { $set: { restaurantId: null, restaurantName: null, items: [], maxTotal: null, checkoutId: null },
+      $unset: { groupDigest:1, groupExpiresAt:1 } },
     { returnDocument: 'after' }
   );
   return formatCartResponse(null, user);

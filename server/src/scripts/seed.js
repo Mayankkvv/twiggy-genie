@@ -10,6 +10,7 @@ import Cart from '../models/Cart.js';
 import OrderConfirmation from '../models/OrderConfirmation.js';
 import Order from '../models/Order.js';
 import AuditLog from '../models/AuditLog.js';
+import Conversation from '../models/Conversation.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -74,6 +75,7 @@ async function seed() {
     OrderConfirmation.syncIndexes(),
     Order.syncIndexes(),
     AuditLog.syncIndexes(),
+    Conversation.syncIndexes(),
   ]);
 
   // Verify database state
@@ -108,7 +110,7 @@ async function seed() {
   console.log(`Total Dishes:      ${totalDishes} (jain: ${jainCount}, spice_level=0: ${spiceZeroCount})`);
   console.log(`Spot-check R001:   ${r001?.name} | ${r001?.city} | ${r001?.cuisine} | open=${r001?.is_open}`);
   console.log(`Spot-check D0001:  ${d0001?.name} | Rs.${d0001?.price} | veg_type=${d0001?.veg_type} | spice=${d0001?.spice_level}`);
-  console.log('Indexes synced across all 7 collections.');
+  console.log('Indexes synced across all 8 collections.');
 }
 
 seed()

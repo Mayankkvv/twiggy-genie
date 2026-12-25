@@ -33,6 +33,7 @@ function summarizeEta(restaurant, userLoc, prepMinutes = null) {
 
 export async function searchRestaurants({
   user,
+  veg = false,
   city,
   cuisine,
   query,
@@ -102,6 +103,7 @@ export async function searchRestaurants({
     const dishes = dishesByRest.get(r.id) || [];
 
     const safeDishes = dishes.filter((d) => {
+      if (veg && d.veg_type !== 'veg') return false;
       if (!isDishDietAllowed(d, diet)) return false;
       if (findBlockedAllergens(d, allergens).length > 0) return false;
       if (maxPriceNum != null && d.price > maxPriceNum) return false;
@@ -202,6 +204,7 @@ export async function searchRestaurants({
 
 export async function getMenu({
   user,
+  veg = false,
   restaurantId,
   query,
   maxPrice,
@@ -266,6 +269,7 @@ export async function getMenu({
 
   for (const d of rawDishes) {
     const blockedAllergens = findBlockedAllergens(d, allergens);
+    if (veg && d.veg_type !== 'veg') continue;
     const dietAllowed = isDishDietAllowed(d, diet);
 
     if (blockedAllergens.length > 0) allergenBlockedCount++;
@@ -335,6 +339,8 @@ export async function getMenu({
 
 export async function searchDishesAcrossCity({
   user,
+  veg = false,
+  maxTotal,
   city,
   cuisine,
   query,
@@ -372,6 +378,8 @@ export async function searchDishesAcrossCity({
 
   const matched = [];
   for (const d of rawDishes) {
+    if (veg && d.veg_type !== 'veg') continue;
+    if (maxTotal != null && d.price + calculateDeliveryFee(d.price) > maxTotal) continue;
     if (!isDishDietAllowed(d, diet)) continue;
     if (findBlockedAllergens(d, allergens).length > 0) continue;
     if (qRegex && !qRegex.test(d.name)) continue;

@@ -14,6 +14,7 @@ import OrdersView from './components/OrdersView.jsx';
 import ProfileAuditView from './components/ProfileAuditView.jsx';
 import GenieAssistant from './components/GenieAssistant.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
+import { GuestMenu } from './components/GroupOrder.jsx';
 
 const FALLBACK_META = {
   cities: ['Bengaluru', 'Mumbai', 'Delhi', 'Chennai', 'Hyderabad', 'Pune'],
@@ -36,6 +37,12 @@ export default function App() {
   const [memory, setMemory] = useState(null);
   const [audit, setAudit] = useState({ summary: {}, logs: [] });
   const [toast, setToast] = useState(null);
+  const [invite, setInvite] = useState(() => location.hash.match(/^#group=([a-f0-9]{48})$/)?.[1]);
+  useEffect(() => {
+    const update = () => setInvite(location.hash.match(/^#group=([a-f0-9]{48})$/)?.[1]);
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
 
   const notify = useCallback((type, message) => {
     setToast({ type, message, id: Date.now() });
@@ -60,6 +67,12 @@ export default function App() {
       // ignore transient error
     }
   }, []);
+
+  useEffect(() => {
+    if (!cart.groupExpiresAt || !user) return;
+    const timer = setInterval(refreshCart, 4000);
+    return () => clearInterval(timer);
+  }, [cart.groupExpiresAt, user, refreshCart]);
 
   const refreshOrders = useCallback(async () => {
     try {
@@ -297,6 +310,7 @@ export default function App() {
       {/* Main Split Workspace */}
       <div className="flex-1 flex max-md:flex-col overflow-hidden">
         <main id="food-workspace" className="workspace flex-1 min-w-0 min-h-0 overflow-y-auto thin-scroll p-3 sm:p-5 xl:p-6">
+          {invite && <GuestMenu key={invite} invite={invite} notify={notify} leave={() => { location.hash = ''; }} />}
           {tab === 'browse' && (
             <BrowseView
               user={user}
@@ -312,6 +326,7 @@ export default function App() {
               user={user}
               cart={cart}
               onCartUpdated={setCart}
+              refreshCart={refreshCart}
               onOrderPlaced={handleOrderPlaced}
               onBrowse={() => setTab('browse')}
               notify={notify}
@@ -338,7 +353,9 @@ export default function App() {
           )}
         </main>
 
-        <GenieAssistant onToolMutation={refreshAll} />
+        <GenieAssistant onToolMutation={refreshAll} cart={cart} orders={orders}
+          openCart={() => setTab('cart')}
+          openOrder={id => { setSelectedOrderId(id); setTab('orders'); }} />
       </div>
 
       {/* Toast */}

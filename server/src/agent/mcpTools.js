@@ -7,6 +7,7 @@ import { z } from 'zod';
 // Nullable+optional keeps tool validation forgiving when models emit null for omitted fields.
 const TOOL_SCHEMAS = {
   search_restaurants: z.object({
+    veg: z.boolean().nullish(),
     maxTotal: z.number().nullish(),
     city: z.string().nullable().optional(),
     cuisine: z.string().nullable().optional(),
@@ -20,6 +21,7 @@ const TOOL_SCHEMAS = {
     limit: z.number().nullable().optional(),
   }),
   get_menu: z.object({
+    veg: z.boolean().nullish(),
     maxTotal: z.number().nullish(),
     restaurantId: z.string(),
     query: z.string().nullable().optional(),

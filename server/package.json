@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
+    "eval": "node src/scripts/eval.js",
     "test": "node --test --test-concurrency=1",
     "seed": "node src/scripts/seed.js"
   },

@@ -36,6 +36,8 @@ const cartSchema = new mongoose.Schema(
     },
     maxTotal: { type: Number, default: null },
     checkoutId: { type: String, default: null },
+    groupDigest: { type: String, index: true, sparse: true },
+    groupExpiresAt: Date,
     items: {
       type: [cartItemSchema],
       default: [],

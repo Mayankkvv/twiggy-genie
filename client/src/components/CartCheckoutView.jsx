@@ -10,11 +10,13 @@ import {
   Trash2,
 } from 'lucide-react';
 import { apiRequest, formatINR } from '../lib/api.js';
+import { ShareCart } from './GroupOrder.jsx';
 
 export default function CartCheckoutView({
   user,
   cart,
   onCartUpdated,
+  refreshCart,
   onOrderPlaced,
   onBrowse,
   notify,
@@ -70,6 +72,7 @@ export default function CartCheckoutView({
         },
       });
       setPreview(data.preview);
+      if (cart.groupExpiresAt) await refreshCart();
       if (data.preview?.addressOverrideBlocked) {
         notify('error', 'Address override blocked — locked to your saved profile address.');
       } else if (confirmHighValue) {
@@ -144,6 +147,8 @@ export default function CartCheckoutView({
           </button>
         </div>
 
+        <ShareCart active={Boolean(cart.groupExpiresAt)} notify={notify} refresh={refreshCart}
+          resetPreview={() => setPreview(null)} />
         <div className="space-y-3">
           {items.map((item) => {
             const id = item.dishId || item.id;
@@ -267,6 +272,12 @@ export default function CartCheckoutView({
                 <CheckCircle2 className="w-4 h-4" />
                 Preview Ready (Stage {preview.stage ?? 1})
               </div>
+              {preview.items.map(item => (
+                <p key={item.dishId} className="text-slate-700">
+                  {item.quantity} × {item.name} · {formatINR(item.lineTotal)}
+                </p>
+              ))}
+              <p className="text-slate-600">Delivery · {formatINR(preview.deliveryFee)} · {preview.deliveryAddress}</p>
               <p className="text-slate-700">
                 Total: <strong>{formatINR(preview.total)}</strong>
                 {preview.etaMinutes ? ` • ETA ~${preview.etaMinutes} min` : ''}

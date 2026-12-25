@@ -1,46 +1,18 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { once } from 'node:events';
-import express from 'express';
-import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server-core';
+import { isolatedServer } from '../support/isolated.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import Restaurant from '../src/models/Restaurant.js';
-import Dish from '../src/models/Dish.js';
 import OrderConfirmation from '../src/models/OrderConfirmation.js';
 import Order from '../src/models/Order.js';
-import { errorHandler } from '../src/middleware/errorHandler.js';
 import { requestedLimit } from '../src/agent/ordering.js';
 
-let db, server, url;
+let url, close;
 before(async () => {
-  process.env.JWT_SECRET = 'isolated-test-signing-secret';
   process.env.GROQ_API_KEY = '';
-  db = await MongoMemoryServer.create({ instance: { ip: '127.0.0.1' } });
-  await mongoose.connect(db.getUri());
-  const app = express().use(express.json());
-  for (const route of ['eval','auth','profile','cart','orders','chat','mcp','restaurants']) {
-    const path = route === 'mcp' ? '/mcp' : route === 'restaurants' ? '/api' : '/api/' + route;
-    app.use(path, (await import('../src/routes/' + route + '.js')).default);
-  }
-  app.use(errorHandler);
-  for (const [model, file] of [[Restaurant,'restaurants'], [Dish,'dishes']]) {
-    const data = JSON.parse(await readFile(new URL('../../data/' + file + '.json', import.meta.url)));
-    await model.collection.insertMany(data);
-  }
-  await Promise.all(Object.values(mongoose.models).map(model => model.init()));
-  server = app.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  url = 'http://127.0.0.1:' + server.address().port;
-  process.env.MCP_INTERNAL_URL = url + '/mcp';
+  ({ url, close } = await isolatedServer());
 });
-after(async () => {
-  server?.close();
-  await mongoose.disconnect();
-  await db?.stop();
-});
+after(async () => close?.());
 
 async function post(path, body, token) {
   const res = await fetch(url + '/api/' + path, {
@@ -178,6 +150,21 @@ test('currency extraction keeps ETA and quantity separate', () => {
   assert.equal(requestedLimit('under 30 minutes and within ₹300'), 300);
   assert.equal(requestedLimit('budget Rs. 1,500'), 1500);
   assert.equal(requestedLimit('make it two, under 30 min'), null);
+  assert.equal(requestedLimit('₹300 ke andar kuch spicy'), 300);
+});
+
+test('vegetarian search narrows a nonveg profile over both MCP and REST', async t => {
+  const { token, call } = await fixture(t, {diet:'nonveg'});
+  const {dishes} = await call('get_menu', {restaurantId:'R001', veg:true});
+  assert.ok(dishes.length && dishes.every(d => d.veg_type === 'veg'));
+  for (const path of ['restaurants','restaurants/R001/menu','dishes/search']) {
+    const res = await fetch(url+'/api/'+path+'?veg=true&maxTotal=300', {
+      headers:{Authorization:'Bearer '+token},
+    });
+    const data = await res.json();
+    const matches = data.dishes || data.results.flatMap(r => r.sampleSafeDishes);
+    assert.ok(matches.length && matches.every(d => d.veg_type === 'veg' && d.price + 20 <= 300));
+  }
 });
 
 test('REST signup, login, cart, locked address, approval and placement', async () => {

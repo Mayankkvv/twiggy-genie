@@ -29,7 +29,7 @@ const cart = {
   cart: z.object({
     ...totals, ...budget, restaurantId: str.nullable(), restaurantName: str.nullable(),
     restaurantIsOpen: bool.optional(), travelMinutes: num.nullable(), etaMinutes: num.nullable(),
-    itemCount: num, maxTotal: num.nullable().optional(),
+    itemCount: num, maxTotal: num.nullable().optional(), groupExpiresAt: str.optional(),
     items: z.array(line.extend({
       veg_type: z.enum(VEG_TYPES), jain_friendly: bool, spice_level: num, allergens, prep_minutes: num,
     })),

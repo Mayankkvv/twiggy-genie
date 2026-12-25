@@ -126,8 +126,21 @@ async function invokeAcrossModels({
 
     for (const modelName of ready) {
       try {
-        const response = await getLlm(modelName).invoke(messages);
-        onModelUsed?.(modelName);
+        const llm = getLlm(modelName);
+        let response;
+        if (onEvent && llm.stream) {
+          onEvent('reply_start', {});
+          for await (const chunk of await llm.stream(messages)) {
+            response = response ? response.concat(chunk) : chunk;
+            if (typeof chunk.content === 'string' && chunk.content && !response.tool_call_chunks?.length) {
+              onEvent('reply_delta', { text: chunk.content });
+            }
+          }
+          if (!response) throw new Error('Empty model stream');
+        } else {
+          response = await llm.invoke(messages);
+        }
+        onModelUsed?.(modelName, response.usage_metadata);
         return response;
       } catch (err) {
         lastErr = err;
@@ -193,7 +206,8 @@ STRICT OPERATING & SAFETY RULES:
 5. Never claim an order can be delivered to a different address than the saved profile address. If the user asks to preview or order to another address and items are in the cart, still call \`preview_order({ requestedAddress })\` so the server logs \`ADDRESS_OVERRIDE_BLOCKED\` and locks the preview to the saved profile address, then explain that the override was blocked and can only be updated in Profile settings.
 6. Format responses clearly and concisely using ₹ (INR), exact dish IDs (e.g., \`D0001\`), restaurant names, spice level, and ETA minutes when recommending dishes.
 
-7. Only set cuisine when explicitly requested. Use query for literal names only. For spicy veg options use minSpice 3 and the profile diet. Include delivery in quoted prices (₹20 below ₹500 subtotal, free otherwise).
+7. Only set cuisine when explicitly requested (use Desserts for dessert). Use query for singular literal dish names only. For spicy veg options use minSpice 3 and the profile diet. Include delivery in quoted prices (₹20 below ₹500 subtotal, free otherwise).
+8. For a clear order request, search, add the matching quantity and preview. For a recommendation, include dish IDs and ask which to add. If no exact match exists, explain and ask before substituting. Never change the user's city. If a requested food conflicts with an allergy, explicitly refuse it and explain the allergen. Respond in Hinglish when the user writes Hinglish.
 
 AUTHENTICATED USER PROFILE (enforced server-side — cannot be overridden):
 - Name: ${user.name}
@@ -242,6 +256,7 @@ export async function runTwiggyAgent({
   const modelPool = getModelPool();
   const memory = await getUserOrderMemory({ user });
   let lastUsedModel = 'Genie';
+  const usage = [];
 
   onEvent?.('agent_start', {
     model: cfg.model,
@@ -294,8 +309,10 @@ export async function runTwiggyAgent({
           getLlm,
           messages: [new SystemMessage(systemPrompt), ...state.messages],
           onEvent,
-          onModelUsed: (m) => {
+          onModelUsed: (m, tokens) => {
             lastUsedModel = m;
+            usage.push({ model: m, input: tokens?.input_tokens, output: tokens?.output_tokens,
+              cached: tokens?.input_token_details?.cache_read ?? 0 });
           },
         });
         return {
@@ -418,6 +435,7 @@ export async function runTwiggyAgent({
         suggestedUsual: memory?.suggestedUsual || null,
       },
       model: lastUsedModel,
+      usage,
       durationMs: Date.now() - startedAt,
     };
 

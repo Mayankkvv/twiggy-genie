@@ -88,6 +88,7 @@ export function createMcpServer(user) {
           .optional()
           .describe('Optional keyword matching restaurant name or dish name (e.g., Mysore Masala Dosa).'),
         maxTotal,
+        veg: z.boolean().optional().describe('Restrict results to vegetarian dishes, keeping profile rules.'),
         maxPrice: z
           .number()
           .positive()
@@ -141,6 +142,7 @@ export function createMcpServer(user) {
       try {
         const data = await searchRestaurants({
           user,
+          veg: args.veg,
           city: args.city,
           cuisine: args.cuisine,
           query: args.query,
@@ -181,6 +183,7 @@ export function createMcpServer(user) {
           .optional()
           .describe('Optional dish name filter.'),
         maxTotal,
+        veg: z.boolean().optional().describe('Restrict results to vegetarian dishes, keeping profile rules.'),
         maxPrice: z
           .number()
           .positive()
@@ -220,6 +223,7 @@ export function createMcpServer(user) {
       try {
         const data = await getMenu({
           user,
+          veg: args.veg,
           restaurantId: args.restaurantId,
           query: args.query,
           maxPrice: args.maxPrice,

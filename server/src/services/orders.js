@@ -225,7 +225,7 @@ export async function previewOrder({
   // Exactly one preview can be active, even when two clients confirm concurrently.
   const activated = await Cart.updateOne(
     { userId: user._id, updatedAt: snapshot.cartUpdatedAt, checkoutId: snapshot.checkoutId },
-    { $set: { checkoutId: confirmationId, maxTotal } }
+    { $set: { checkoutId: confirmationId, maxTotal }, $unset: { groupDigest:1, groupExpiresAt:1 } }
   );
   if (!activated.matchedCount) {
     throw new ServiceError(409, 'CART_CHANGED_SINCE_PREVIEW', 'Cart or preview changed. Review it again.');
