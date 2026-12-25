@@ -3,11 +3,19 @@ import { Loader2, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { streamChat } from '../lib/api.js';
 import ToolCallCard from './ToolCallCard.jsx';
 
+function newConversationId() {
+  return crypto.getRandomValues(new Uint32Array(4)).join('-');
+}
+
 const THINKING = 'Finding the best options for you...';
 const TOOL_STATUS = {
   search_restaurants: 'Checking open restaurants & dietary rules...',
   get_menu: 'Scanning menu for allergens...',
   add_to_cart: 'Updating your bag...',
+  update_cart_item: 'Updating the quantity...',
+  remove_from_cart: 'Removing the dish...',
+  replace_cart_item: 'Checking your replacement...',
+  clear_cart: 'Clearing your bag...',
   view_cart: 'Checking your bag...',
   preview_order: 'Preparing safe order preview...',
   place_order: 'Confirming your order...',
@@ -131,6 +139,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
     },
   ]);
   const [trace, setTrace] = useState(false);
+  const [conversationId, setConversationId] = useState(newConversationId);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const activeTool = messages.at(-1)?.traces?.find((t) => t.status === 'running');
@@ -175,6 +184,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
 
     try {
       await streamChat({
+        conversationId,
         message: text,
         history,
         signal: controller.signal,
@@ -186,7 +196,8 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
             }));
           } else if (eventName === 'tool_end') {
             if (
-              ['add_to_cart', 'place_order', 'cancel_order', 'preview_order', 'get_menu'].includes(
+              ['add_to_cart', 'update_cart_item', 'remove_from_cart', 'replace_cart_item', 'clear_cart',
+                'place_order', 'cancel_order', 'preview_order', 'get_menu'].includes(
                 payload.tool
               )
             ) {
@@ -249,6 +260,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
             type="button"
             onClick={() => {
               abortRef.current?.abort();
+              setConversationId(newConversationId());
               setMessages((prev) => prev.slice(0, 1));
             }}
             className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"

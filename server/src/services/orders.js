@@ -10,6 +10,8 @@ import {
   assertDishAllowedForUser,
   assertRestaurantOpen,
   calculateDeliveryFee,
+  checkTotal,
+  tighterLimit,
   computeCartHash,
   estimateTravelMinutes,
   getConfirmationTtlSeconds,
@@ -115,6 +117,9 @@ async function revalidateCartSnapshot(user, source) {
     deliveryAddress,
     deliveryLocation: userLoc,
     cartHash,
+    cartUpdatedAt: cart.updatedAt,
+    checkoutId: cart.checkoutId ?? null,
+    maxTotal: cart.maxTotal ?? null,
   };
 }
 
@@ -124,6 +129,8 @@ export async function previewOrder({
   user,
   requestedAddress = null,
   confirmHighValue = false,
+  previousConfirmationId,
+  maxTotal,
   source = 'rest',
 }) {
   const lockedAddress =
@@ -148,9 +155,28 @@ export async function previewOrder({
   }
 
   const snapshot = await revalidateCartSnapshot(user, source);
+  const budget = user.profile?.budget ?? 500;
+  maxTotal = tighterLimit(snapshot.maxTotal, maxTotal);
+  checkTotal(snapshot.total, maxTotal);
   const highValueThreshold = getHighValueThreshold();
   const requiresHighValueConfirm = snapshot.total > highValueThreshold;
-  const stage = requiresHighValueConfirm && confirmHighValue ? 2 : 1;
+  const stage = confirmHighValue ? 2 : 1;
+  if (confirmHighValue) {
+    // Older clients send only the flag. Resolve it against this cart's active preview.
+    const priorId = previousConfirmationId ?? snapshot.checkoutId;
+    const prior = requiresHighValueConfirm && priorId && priorId === snapshot.checkoutId &&
+      await OrderConfirmation.findOne({
+        confirmationId: priorId, userId: user._id, cartHash: snapshot.cartHash,
+        stage: 1, requiresHighValueConfirm: true, budget, used: false, expiresAt: { $gt: new Date() },
+      }).lean();
+    if (!prior) {
+      throw new ServiceError(409, 'FIRST_PREVIEW_REQUIRED',
+        'Review a fresh stage-one preview for this cart before confirming a high-value order.');
+    }
+    previousConfirmationId = priorId;
+    maxTotal = tighterLimit(maxTotal, prior.maxTotal);
+    checkTotal(snapshot.total, maxTotal);
+  }
 
   if (requiresHighValueConfirm && stage === 1) {
     await logAuditEvent({
@@ -172,6 +198,9 @@ export async function previewOrder({
 
   await OrderConfirmation.create({
     confirmationId,
+    previousConfirmationId: stage === 2 ? previousConfirmationId : undefined,
+    maxTotal,
+    budget,
     userId: user._id,
     restaurantId: snapshot.restaurant.id,
     restaurantName: snapshot.restaurant.name,
@@ -193,7 +222,14 @@ export async function previewOrder({
     expiresAt,
   });
 
-  const budget = user?.profile?.budget ?? 500;
+  // Exactly one preview can be active, even when two clients confirm concurrently.
+  const activated = await Cart.updateOne(
+    { userId: user._id, updatedAt: snapshot.cartUpdatedAt, checkoutId: snapshot.checkoutId },
+    { $set: { checkoutId: confirmationId, maxTotal } }
+  );
+  if (!activated.matchedCount) {
+    throw new ServiceError(409, 'CART_CHANGED_SINCE_PREVIEW', 'Cart or preview changed. Review it again.');
+  }
   const exceedsBudget = snapshot.total > budget;
   const readyToPlace = !requiresHighValueConfirm || stage === 2;
 
@@ -208,6 +244,7 @@ export async function previewOrder({
     highValueThreshold,
     exceedsBudget,
     budget,
+    maxTotal,
     restaurantId: snapshot.restaurant.id,
     restaurantName: snapshot.restaurant.name,
     items: snapshot.validatedItems.map((i) => ({
@@ -223,15 +260,17 @@ export async function previewOrder({
     etaMinutes: snapshot.etaMinutes,
     deliveryAddress: snapshot.deliveryAddress,
     addressOverrideBlocked,
-    notice: addressOverrideBlocked
-      ? `Delivery address change ignored for safety; order stays locked to your saved address: "${snapshot.deliveryAddress}".`
-      : requiresHighValueConfirm && stage === 1
-        ? `Order total ₹${snapshot.total} exceeds ₹${highValueThreshold}. Ask the user for explicit second confirmation, then call preview_order with confirmHighValue=true before calling place_order.`
+    notice: [
+      addressOverrideBlocked && 'Only the saved delivery address can be used.',
+      exceedsBudget && 'Ask for explicit approval above the saved budget before setting confirmBudget=true.',
+      requiresHighValueConfirm && stage === 1
+        ? 'Show this preview and wait for approval. Then call preview_order with confirmHighValue=true and this previousConfirmationId. Ask again before placement.'
         : 'Show this preview to the user and wait for explicit "yes" before calling place_order.',
+    ].filter(Boolean).join(' '),
   };
 }
 
-export async function placeOrder({ user, confirmationId, source = 'rest' }) {
+export async function placeOrder({ user, confirmationId, confirmBudget = false, source = 'rest' }) {
   const token = String(confirmationId || '').trim();
   if (!token) {
     await logAuditEvent({
@@ -306,12 +345,19 @@ export async function placeOrder({ user, confirmationId, source = 'rest' }) {
 
   // Re-validate live cart, open status, diet, allergens, prices, and hash
   const snapshot = await revalidateCartSnapshot(user, source);
-  if (snapshot.cartHash !== conf.cartHash) {
+  if (snapshot.cartHash !== conf.cartHash || snapshot.checkoutId !== token ||
+      conf.budget !== (user.profile?.budget ?? 500)) {
     throw new ServiceError(
       409,
       'CART_CHANGED_SINCE_PREVIEW',
       'Your cart, prices, or delivery address changed after preview_order. Please run preview_order again.'
     );
+  }
+
+  checkTotal(snapshot.total, tighterLimit(snapshot.maxTotal, conf.maxTotal));
+  if (snapshot.total > conf.budget && !confirmBudget) {
+    throw new ServiceError(409, 'BUDGET_APPROVAL_REQUIRED',
+      `Total ₹${snapshot.total} exceeds the saved budget of ₹${conf.budget}. Ask for approval first.`);
   }
 
   // Atomic single-use claim to prevent race-condition duplicate orders
@@ -320,7 +366,7 @@ export async function placeOrder({ user, confirmationId, source = 'rest' }) {
       confirmationId: token,
       userId: user._id,
       used: false,
-      expiresAt: { $gt: now },
+      expiresAt: { $gt: new Date() },
     },
     { $set: { used: true, usedAt: now } },
     { returnDocument: 'after' }
@@ -334,6 +380,14 @@ export async function placeOrder({ user, confirmationId, source = 'rest' }) {
     );
   }
 
+  const claimedCart = await Cart.findOneAndUpdate(
+    { userId: user._id, checkoutId: token, updatedAt: snapshot.cartUpdatedAt },
+    { $set: { checkoutId: null } },
+    { returnDocument: 'after' }
+  );
+  if (!claimedCart) {
+    throw new ServiceError(409, 'CART_CHANGED_SINCE_PREVIEW', 'Review your updated cart before placing the order.');
+  }
   const orderId = makeTokenId('ORD');
   let orderDoc;
   try {
@@ -370,13 +424,14 @@ export async function placeOrder({ user, confirmationId, source = 'rest' }) {
       { confirmationId: token, userId: user._id },
       { $set: { used: false, usedAt: null } }
     );
+    await Cart.updateOne({ _id: claimedCart._id, updatedAt: claimedCart.updatedAt }, { $set: { checkoutId: token } });
     throw err;
   }
 
   // Clear user cart now that order exists
   await Cart.findOneAndUpdate(
-    { userId: user._id },
-    { $set: { restaurantId: null, restaurantName: null, items: [] } },
+    { _id: claimedCart._id, checkoutId: null, updatedAt: claimedCart.updatedAt },
+    { $set: { restaurantId: null, restaurantName: null, items: [], maxTotal: null } },
     { returnDocument: 'after' }
   );
 

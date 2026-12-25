@@ -7,6 +7,8 @@ import {
   assertDishAllowedForUser,
   assertRestaurantOpen,
   calculateDeliveryFee,
+  checkTotal,
+  tighterLimit,
   estimateTravelMinutes,
   getHighValueThreshold,
   haversineKm,
@@ -70,6 +72,7 @@ export async function formatCartResponse(cart, user, restaurantDoc = null) {
     restaurantId: cart.restaurantId,
     restaurantName: restaurant?.name || cart.restaurantName,
     restaurantIsOpen: restaurant ? Boolean(restaurant.is_open) : null,
+    maxTotal: cart.maxTotal ?? null,
     items: cart.items.map((item) => ({
       dishId: item.dishId,
       name: item.name,
@@ -100,22 +103,24 @@ export async function viewCart({ user }) {
   return formatCartResponse(cart, user);
 }
 
+async function saveCart(cart, maxTotal) {
+  const limit = tighterLimit(cart.maxTotal, maxTotal);
+  const subtotal = cart.items.reduce((sum, line) => sum + line.quantity * line.price, 0);
+  checkTotal(subtotal + calculateDeliveryFee(subtotal), limit);
+  cart.maxTotal = limit;
+  cart.checkoutId = null;
+  await cart.save();
+}
+
 export async function addToCart({
   user,
   dishId,
-  quantity = 1,
+  quantity,
+  replaceDishId,
+  maxTotal,
   clearIfDifferentRestaurant = false,
   source = 'rest',
 }) {
-  const qty = Number(quantity);
-  if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
-    throw new ServiceError(
-      400,
-      'INVALID_QUANTITY',
-      'Quantity must be a whole number between 1 and 50.'
-    );
-  }
-
   const normalizedDishId = String(dishId || '').trim().toUpperCase();
   const dish = await Dish.findOne({ id: normalizedDishId }).lean();
   if (!dish) {
@@ -131,6 +136,17 @@ export async function addToCart({
   await assertDishAllowedForUser({ dish, user, source, action: 'add_to_cart' });
 
   let cart = await Cart.findOne({ userId: user._id });
+  // Change the in-memory copy only. A failed swap must leave the saved cart intact.
+  let previous;
+  if (replaceDishId) {
+    previous = cart?.items.find((item) => item.dishId === replaceDishId.toUpperCase());
+    if (!previous) throw new ServiceError(404, 'ITEM_NOT_IN_CART', 'The dish to replace is not in the cart.');
+    cart.items = cart.items.filter((item) => item.dishId !== previous.dishId);
+  }
+  const qty = Number(quantity ?? previous?.quantity ?? 1);
+  if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
+    throw new ServiceError(400, 'INVALID_QUANTITY', 'Quantity must be a whole number between 1 and 50.');
+  }
 
   if (
     cart &&
@@ -193,11 +209,11 @@ export async function addToCart({
     });
   }
 
-  await cart.save();
+  await saveCart(cart, maxTotal);
   return formatCartResponse(cart.toObject(), user, restaurant);
 }
 
-export async function updateCartItem({ user, dishId, quantity, source = 'rest' }) {
+export async function updateCartItem({ user, dishId, quantity, maxTotal, source = 'rest' }) {
   const qty = Number(quantity);
   if (!Number.isInteger(qty) || qty < 0 || qty > 50) {
     throw new ServiceError(
@@ -233,7 +249,7 @@ export async function updateCartItem({ user, dishId, quantity, source = 'rest' }
 
   item.quantity = qty;
   item.price = dish.price;
-  await cart.save();
+  await saveCart(cart, maxTotal);
 
   return formatCartResponse(cart.toObject(), user, restaurant);
 }
@@ -249,8 +265,10 @@ export async function removeFromCart({ user, dishId }) {
   if (cart.items.length === 0) {
     cart.restaurantId = null;
     cart.restaurantName = null;
+    cart.maxTotal = null;
   }
 
+  cart.checkoutId = null;
   await cart.save();
   return formatCartResponse(cart.toObject(), user);
 }
@@ -258,7 +276,7 @@ export async function removeFromCart({ user, dishId }) {
 export async function clearCart({ user }) {
   await Cart.findOneAndUpdate(
     { userId: user._id },
-    { $set: { restaurantId: null, restaurantName: null, items: [] } },
+    { $set: { restaurantId: null, restaurantName: null, items: [], maxTotal: null, checkoutId: null } },
     { returnDocument: 'after' }
   );
   return formatCartResponse(null, user);

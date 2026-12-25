@@ -6,6 +6,7 @@ import { getAgentConfig, runTwiggyAgent } from '../agent/twiggyAgent.js';
 const router = Router();
 
 const chatBodySchema = z.object({
+  conversationId: z.string().trim().min(1).max(100).optional(),
   message: z
     .string()
     .trim()
@@ -33,6 +34,7 @@ router.get('/health', (_req, res) => {
 router.post('/', requireAuth, async (req, res) => {
   const data = chatBodySchema.parse(req.body || {});
   const result = await runTwiggyAgent({
+    conversationId: data.conversationId,
     user: req.user,
     authToken: req.authToken,
     message: data.message,
@@ -64,6 +66,7 @@ router.post('/stream', requireAuth, async (req, res) => {
 
   try {
     await runTwiggyAgent({
+      conversationId: data.conversationId,
       user: req.user,
       authToken: req.authToken,
       message: data.message,

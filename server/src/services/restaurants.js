@@ -3,6 +3,7 @@ import Dish from '../models/Dish.js';
 import { CITY_CENTERS } from '../config/constants.js';
 import {
   ServiceError,
+  calculateDeliveryFee,
   escapeRegex,
   estimateTravelMinutes,
   findBlockedAllergens,
@@ -36,6 +37,7 @@ export async function searchRestaurants({
   cuisine,
   query,
   maxPrice,
+  maxTotal,
   minRating,
   maxEtaMinutes,
   minSpice,
@@ -65,7 +67,7 @@ export async function searchRestaurants({
   if (allCityRestaurants.length === 0) {
     return {
       city: targetCity,
-      filtersApplied: { cuisine: cuisine || null, query: query || null, diet, allergens, maxPrice: maxPrice ?? null, maxEtaMinutes: maxEtaMinutes ?? null, onlyOpen },
+      filtersApplied: { cuisine: cuisine || null, query: query || null, diet, allergens, maxPrice: maxPrice ?? null, maxTotal: maxTotal ?? null, minSpice: minSpice ?? null, maxSpice: maxSpice ?? null, maxEtaMinutes: maxEtaMinutes ?? null, onlyOpen },
       results: [],
       closedMatches: [],
       totalMatched: 0,
@@ -103,6 +105,7 @@ export async function searchRestaurants({
       if (!isDishDietAllowed(d, diet)) return false;
       if (findBlockedAllergens(d, allergens).length > 0) return false;
       if (maxPriceNum != null && d.price > maxPriceNum) return false;
+      if (maxTotal != null && d.price + calculateDeliveryFee(d.price) > maxTotal) return false;
       if (minSpiceNum != null && d.spice_level < minSpiceNum) return false;
       if (maxSpiceNum != null && d.spice_level > maxSpiceNum) return false;
       if (maxEtaNum != null && d.prep_minutes + travelMinutes > maxEtaNum) return false;
@@ -185,6 +188,7 @@ export async function searchRestaurants({
       diet,
       allergens,
       maxPrice: maxPriceNum,
+      maxTotal: maxTotal ?? null,
       minSpice: minSpiceNum,
       maxSpice: maxSpiceNum,
       maxEtaMinutes: maxEtaNum,
@@ -201,6 +205,7 @@ export async function getMenu({
   restaurantId,
   query,
   maxPrice,
+  maxTotal,
   minSpice,
   maxSpice,
   maxEtaMinutes,
@@ -273,6 +278,7 @@ export async function getMenu({
     const etaMinutes = d.prep_minutes + travelMinutes;
     if (qRegex && !qRegex.test(d.name)) continue;
     if (maxPriceNum != null && d.price > maxPriceNum) continue;
+    if (maxTotal != null && d.price + calculateDeliveryFee(d.price) > maxTotal) continue;
     if (minSpiceNum != null && d.spice_level < minSpiceNum) continue;
     if (maxSpiceNum != null && d.spice_level > maxSpiceNum) continue;
     if (maxEtaNum != null && etaMinutes > maxEtaNum) continue;

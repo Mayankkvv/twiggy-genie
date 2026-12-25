@@ -7,6 +7,7 @@ import { z } from 'zod';
 // Nullable+optional keeps tool validation forgiving when models emit null for omitted fields.
 const TOOL_SCHEMAS = {
   search_restaurants: z.object({
+    maxTotal: z.number().nullish(),
     city: z.string().nullable().optional(),
     cuisine: z.string().nullable().optional(),
     query: z.string().nullable().optional(),
@@ -19,6 +20,7 @@ const TOOL_SCHEMAS = {
     limit: z.number().nullable().optional(),
   }),
   get_menu: z.object({
+    maxTotal: z.number().nullish(),
     restaurantId: z.string(),
     query: z.string().nullable().optional(),
     maxPrice: z.number().nullable().optional(),
@@ -28,17 +30,27 @@ const TOOL_SCHEMAS = {
     includeUnsafe: z.boolean().nullable().optional(),
   }),
   add_to_cart: z.object({
+    maxTotal: z.number().nullish(),
     dishId: z.string(),
     quantity: z.number().nullable().optional(),
     clearIfDifferentRestaurant: z.boolean().nullable().optional(),
   }),
   view_cart: z.object({}),
+  update_cart_item: z.object({ dishId: z.string(), quantity: z.number(), maxTotal: z.number().nullish() }),
+  remove_from_cart: z.object({ dishId: z.string() }),
+  replace_cart_item: z.object({
+    dishId: z.string(), newDishId: z.string(), quantity: z.number().nullish(), maxTotal: z.number().nullish(),
+  }),
+  clear_cart: z.object({}),
   preview_order: z.object({
+    maxTotal: z.number().nullish(),
+    previousConfirmationId: z.string().nullish(),
     requestedAddress: z.string().nullable().optional(),
     confirmHighValue: z.boolean().nullable().optional(),
   }),
   place_order: z.object({
     confirmationId: z.string(),
+    confirmBudget: z.boolean().nullish(),
   }),
   track_order: z.object({
     orderId: z.string(),
@@ -124,6 +136,10 @@ function summarizeResult(toolName, parsed, isError) {
       const inj = parsed.restaurant?.injectionFlagged ? ' • injection stripped' : '';
       return `${name}: ${safeCount} safe dish(es)${inj}`;
     }
+    case 'update_cart_item':
+    case 'remove_from_cart':
+    case 'replace_cart_item':
+    case 'clear_cart':
     case 'add_to_cart':
       return `Cart has ${parsed.cart?.itemCount ?? 0} item(s) • ₹${parsed.cart?.total ?? 0}`;
     case 'view_cart':

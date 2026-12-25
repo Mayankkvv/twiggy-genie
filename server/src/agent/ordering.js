@@ -1,0 +1,159 @@
+import Conversation from '../models/Conversation.js';
+
+const limited = new Set(['search_restaurants', 'get_menu', 'add_to_cart', 'update_cart_item', 'replace_cart_item', 'preview_order']);
+const approval = /^(?:yes(?:,? (?:please|confirm|place (?:it|the order)|go ahead))?|confirm(?: order)?|i confirm|go ahead|haan)$/i;
+const quantities = ['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+
+export function requestedLimit(text) {
+  // Exclude delivery times, spice levels and item counts from monetary limits.
+  const pattern = /(?:\b(?:under|below|within|up to|less than|at most|no more than|max(?:imum)?|budget(?: of| is)?|limit(?: of| is)?)|[<≤])\s*[:=]?\s*(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\b(?!\s*(?:min|hour|hr|km|spice|items?|people|servings?))|(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d+)?)\s*(?:max|budget|or less|limit)/gi;
+  const amounts = [...text.matchAll(pattern)].map(m => Number((m[1] || m[2]).replaceAll(',', '')));
+  return amounts.length ? Math.min(...amounts) : null;
+}
+
+function formatPreview(p) {
+  return [
+    p.restaurantName,
+    ...p.items.map(i => i.quantity + ' × ' + i.name + ' — ₹' + i.lineTotal),
+    'Subtotal ₹' + p.subtotal + ' + delivery ₹' + p.deliveryFee + ' = ₹' + p.total,
+    'Deliver to ' + p.deliveryAddress,
+    p.addressOverrideBlocked && 'I can only use your saved address. Change it in Profile before ordering elsewhere.',
+    p.exceedsBudget && 'This exceeds your saved ₹' + p.budget + ' budget. Saying yes approves the higher total.',
+    p.requiresSecondConfirmation
+      ? 'Orders above ₹' + p.highValueThreshold + ' need two approvals. Reply yes to continue to the final review.'
+      : (p.stage === 2 ? 'Final confirmation — ' : '') + 'Reply yes to place this order.',
+  ].filter(Boolean).join('\n');
+}
+
+export async function createOrderingTurn({ user, conversationId = 'default', message, memory, tools, trace }) {
+  const key = { userId: user._id, conversationId };
+  // Consume the preceding turn's prompt atomically. History from a client cannot grant consent.
+  const prior = await Conversation.findOneAndUpdate(
+    { ...key, expiresAt: { $gt: new Date() } }, { $unset: { pending: 1 } }, { returnDocument: 'before' }
+  ).lean();
+  const text = message.trim().replace(/[!?.]+$/, '').trim();
+  // A new search may change the conversational limit. Existing carts keep their own stricter cap.
+  const maxTotal = requestedLimit(text) ?? prior?.maxTotal ?? null;
+  const toolMap = new Map(tools.map(t => [t.name, t]));
+
+  async function invoke(name, args = {}) {
+    const input = { ...args };
+    if (limited.has(name)) input.maxTotal = maxTotal;
+    return toolMap.get(name).invoke(input);
+  }
+
+  async function call(name, args) {
+    await invoke(name, args);
+    return trace.at(-1).data;
+  }
+
+  async function edit(name, args) {
+    const result = await call(name, args);
+    if (!result.cart) return result.message || 'I couldn’t update your bag.';
+    if (!result.cart.itemCount) return 'Your bag is empty.';
+    return result.cart.items.map(i => i.quantity + ' × ' + i.name).join(', ') +
+      ' in your bag. Total including delivery ₹' + result.cart.total + '.';
+  }
+
+  async function direct() {
+    if (approval.test(text) && !message.includes('?')) {
+      const pending = prior?.pending;
+      if (!pending?.confirmationId || pending.expiresAt <= new Date()) {
+        return 'There’s no active preview. Would you like to review your bag first?';
+      }
+      if (pending.requiresSecondConfirmation) {
+        const result = await call('preview_order', {
+          confirmHighValue: true, previousConfirmationId: pending.confirmationId,
+        });
+        return result.message || 'Final review';
+      }
+      const result = await call('place_order', {
+        confirmationId: pending.confirmationId, confirmBudget: pending.exceedsBudget,
+      });
+      return result.order ? 'Order ' + result.order.orderId + ' placed for ₹' + result.order.total + '.'
+        : result.message || 'I couldn’t place the order. Please review your bag again.';
+    }
+    if (/^(no|no thanks|never mind|nevermind|don’t order|don't order|cancel checkout)$/i.test(text))
+      return 'Okay, I’ll leave your bag as it is.';
+    if (/^yes$/i.test(text)) return 'Would you like to review your bag again?';
+    if (/^(?:(?:order|get|find|suggest|recommend)(?: me)? )?(?:something(?: nice| good| tasty| delicious)?|food|anything|a meal)$/i.test(text) ||
+        (!memory?.orderCount && /\b(my usual|repeat (?:my )?last order)\b/i.test(text)))
+      return 'What dish or cuisine are you in the mood for?';
+    if (/^(clear|empty) (?:(?:my|the) )?(bag|cart)$/i.test(text)) return edit('clear_cart');
+    if (/^(?:preview|review|place|confirm|order|checkout|check out)(?: (?:my|the|this))?(?: (?:cart|order|bag|it))?$/i.test(text)) {
+      const result = await call('preview_order');
+      return result.message || 'Order review';
+    }
+    const add = text.match(/^(?:add|order) (D\d{4})(?: to (?:my |the )?(?:cart|bag))?$/i);
+    if (add) return edit('add_to_cart', { dishId: add[1].toUpperCase() });
+
+    const count = text.match(/^(?:make|change|reduce|set|increase) (?:it|that|the quantity|quantity|D\d{4}) (?:to )?(\d+|one|two|three|four|five|six|seven|eight|nine|ten)(?: please)?$/i);
+    const remove = text.match(/^remove (?:the )?(.+?)(?: from (?:my |the )?(?:bag|cart))?$/i);
+    const swap = text.match(/^(?:swap|replace) (?:the )?(.+?) (?:for|with) (?:something less spicy|a milder option|something milder|(D\d{4}))$/i);
+    if (!count && !remove && !swap) return null;
+
+    const { cart, message: error } = await call('view_cart');
+    if (!cart) return error;
+    const target = (swap?.[1] || remove?.[1] || text.match(/\bD\d{4}\b/i)?.[0] || 'it').toLowerCase();
+    const matches = cart.items.filter(i => ['it','that','this'].includes(target) ||
+      i.dishId.toLowerCase() === target || i.name.toLowerCase().includes(target));
+    if (matches.length !== 1) return 'Which dish would you like to ' + (remove ? 'remove' : 'change') + '?';
+    const item = matches[0];
+    const dishId = item.dishId;
+    if (remove) return edit('remove_from_cart', { dishId });
+    if (count) {
+      const quantity = Number(count[1]) || quantities.indexOf(count[1].toLowerCase());
+      if (quantity < 1 || quantity > 50) return 'What quantity between 1 and 50 would you like?';
+      return edit('update_cart_item', { dishId, quantity });
+    }
+    let newDishId = swap[2]?.toUpperCase();
+    if (!newDishId && item.spice_level > 0) {
+      const menu = await call('get_menu', { restaurantId: cart.restaurantId, maxSpice: item.spice_level - 1 });
+      const options = menu.dishes?.filter(d => d.safeForUser && d.spice_level < item.spice_level);
+      newDishId = (options?.find(d => d.name.toLowerCase().includes(target)) || options?.[0])?.id;
+    }
+    if (!newDishId) return 'I couldn’t find a safe, milder option here. Which dish would you like instead?';
+    return edit('replace_cart_item', { dishId, newDishId });
+  }
+
+  async function finish(reply) {
+    if (/^(?:please )?(?:order|place an order|checkout)\b/i.test(text) &&
+        ['add_to_cart','replace_cart_item','update_cart_item'].includes(trace.at(-1)?.tool) && trace.at(-1).ok) {
+      const result = await call('preview_order');
+      if (!result.preview) reply = result.message;
+    }
+    const last = trace.at(-1);
+    const preview = last?.data?.preview;
+    const reset = last?.ok && (last.tool === 'place_order' || last.data.cart?.itemCount === 0 && last.tool !== 'view_cart');
+    const state = { maxTotal: reset ? null : maxTotal, expiresAt: new Date(Date.now() + 86400000) };
+    if (preview) {
+      const { confirmationId, expiresAt, stage, requiresSecondConfirmation, exceedsBudget } = preview;
+      state.pending = { confirmationId, expiresAt, stage, requiresSecondConfirmation, exceedsBudget };
+      reply = formatPreview(preview);
+    }
+    await Conversation.updateOne(key, { $set: state }, { upsert: true });
+    return reply;
+  }
+
+  return {
+    direct, finish, maxTotal,
+    async invokeFromModel(name, args) {
+      if (name === 'place_order' || name === 'preview_order')
+        return invoke('preview_order', { requestedAddress: args.requestedAddress });
+      if (name === 'search_restaurants' || name === 'get_menu') {
+        // The catalogue matches literal names. "Spicy veg" describes filters, not a dish.
+        const filters = { ...args };
+        const terms = filters.query?.trim().toLowerCase().split(/\s+/);
+        if (terms?.every(term => ['spicy','veg','vegetarian','food','dishes','meal','options'].includes(term)) &&
+            (!/veg/i.test(filters.query) || ['veg', 'jain'].includes(user.profile.diet)) &&
+            (!terms.includes('spicy') || filters.minSpice >= 3)) {
+          delete filters.query;
+        }
+        if (/^indian$/i.test(filters.cuisine) && !/\bindian\b/i.test(text)) delete filters.cuisine;
+        return invoke(name, filters);
+      }
+      return invoke(name, args);
+    },
+    get previewed() { return Boolean(trace.at(-1)?.data?.preview); },
+  };
+}

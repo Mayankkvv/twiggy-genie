@@ -13,11 +13,14 @@ const router = Router();
 router.use(requireAuth);
 
 const previewSchema = z.object({
+  previousConfirmationId: z.string().trim().min(1).optional(),
+  maxTotal: z.number().nonnegative().optional(),
   requestedAddress: z.string().trim().optional().nullable(),
   confirmHighValue: z.boolean().optional().default(false),
 });
 
 const placeSchema = z.object({
+  confirmBudget: z.boolean().optional(),
   confirmationId: z.string().trim().min(1, 'confirmationId from preview_order is required.'),
 });
 
@@ -31,6 +34,8 @@ router.post('/preview', async (req, res) => {
     user: req.user,
     requestedAddress: data.requestedAddress || null,
     confirmHighValue: data.confirmHighValue,
+    previousConfirmationId: data.previousConfirmationId,
+    maxTotal: data.maxTotal,
     source: 'rest',
   });
   res.json({ ok: true, preview });
@@ -41,6 +46,7 @@ router.post('/', async (req, res) => {
   const order = await placeOrder({
     user: req.user,
     confirmationId: data.confirmationId,
+    confirmBudget: data.confirmBudget,
     source: 'rest',
   });
   res.status(201).json({ ok: true, order });

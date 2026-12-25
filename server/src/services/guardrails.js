@@ -287,6 +287,19 @@ export function calculateDeliveryFee(subtotal) {
   return subtotal >= 500 ? 0 : 20;
 }
 
+export function tighterLimit(a, b) {
+  if (a == null) return b ?? null;
+  return b == null ? a : Math.min(a, b);
+}
+
+export function checkTotal(total, maxTotal) {
+  if (maxTotal != null && total > maxTotal) {
+    throw new ServiceError(409, 'BUDGET_EXCEEDED',
+      `₹${total} including delivery exceeds your ₹${maxTotal} limit. Choose a cheaper item or reduce the quantity.`,
+      { total, maxTotal });
+  }
+}
+
 export function computeCartHash({
   userId,
   restaurantId,

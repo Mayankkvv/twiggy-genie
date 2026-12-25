@@ -34,6 +34,8 @@ const cartSchema = new mongoose.Schema(
       default: null,
       trim: true,
     },
+    maxTotal: { type: Number, default: null },
+    checkoutId: { type: String, default: null },
     items: {
       type: [cartItemSchema],
       default: [],

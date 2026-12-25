@@ -66,6 +66,7 @@ export default function CartCheckoutView({
         body: {
           requestedAddress: requestedAddress.trim() || undefined,
           confirmHighValue,
+          previousConfirmationId: confirmHighValue ? preview?.confirmationId : undefined,
         },
       });
       setPreview(data.preview);
@@ -89,7 +90,7 @@ export default function CartCheckoutView({
     try {
       const data = await apiRequest('/api/orders', {
         method: 'POST',
-        body: { confirmationId: preview.confirmationId },
+        body: { confirmationId: preview.confirmationId, confirmBudget: preview.exceedsBudget },
       });
       setPreview(null);
       setRequestedAddress('');
@@ -196,6 +197,12 @@ export default function CartCheckoutView({
             <span>Delivery Fee</span>
             <span>{cart.deliveryFee === 0 ? 'FREE' : formatINR(cart.deliveryFee)}</span>
           </div>
+          {cart.maxTotal != null && (
+            <div className="flex justify-between text-slate-600">
+              <span>Order limit including delivery</span>
+              <span>{formatINR(cart.maxTotal)}</span>
+            </div>
+          )}
           <div className="flex justify-between text-lg font-bold text-slate-900 border-t border-slate-200 pt-3">
             <span>Total</span>
             <span>{formatINR(cart.total)}</span>
@@ -269,6 +276,12 @@ export default function CartCheckoutView({
               </p>
             </div>
 
+            {preview.exceedsBudget && (
+              <p className="rounded-xl p-3 text-xs bg-amber-50 text-amber-900">
+                This total exceeds your saved budget of {formatINR(preview.budget)}.
+                Only approve it if you want to spend {formatINR(preview.total)} including delivery.
+              </p>
+            )}
             {preview.requiresSecondConfirmation && preview.stage === 1 ? (
               <div className="bg-red-50 border border-red-200 rounded-xl p-3 space-y-2">
                 <p className="text-[11px] font-semibold text-red-800 flex items-center gap-1.5">
@@ -294,7 +307,7 @@ export default function CartCheckoutView({
                 onClick={handlePlaceOrder}
                 className="w-full bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-bold py-2.5 rounded-xl transition cursor-pointer shadow-sm"
               >
-                Place Order • {formatINR(preview.total)}
+                {preview.exceedsBudget ? 'Approve over budget & place order' : 'Place Order'} • {formatINR(preview.total)}
               </button>
             )}
           </div>

@@ -119,7 +119,7 @@ async function consumeSseResponse(res, onEvent) {
   }
 }
 
-export async function streamChat({ message, history = [], token, signal, onEvent }) {
+export async function streamChat({ message, history = [], conversationId, token, signal, onEvent }) {
   const auth = token ?? getStoredToken();
   const res = await fetch(`${API_BASE}/api/chat/stream`, {
     method: 'POST',
@@ -127,7 +127,7 @@ export async function streamChat({ message, history = [], token, signal, onEvent
       'Content-Type': 'application/json',
       ...(auth ? { Authorization: `Bearer ${auth}` } : {}),
     },
-    body: JSON.stringify({ message, history }),
+    body: JSON.stringify({ message, history, conversationId }),
     signal,
   });
   await consumeSseResponse(res, onEvent);

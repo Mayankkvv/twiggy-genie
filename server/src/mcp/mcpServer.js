@@ -2,7 +2,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { ServiceError } from '../services/guardrails.js';
 import { getMenu, searchRestaurants } from '../services/restaurants.js';
-import { addToCart, viewCart } from '../services/cart.js';
+import { outputs } from './outputs.js';
+import { addToCart, viewCart, updateCartItem, removeFromCart, clearCart } from '../services/cart.js';
 import {
   cancelOrder,
   placeOrder,
@@ -10,12 +11,20 @@ import {
   trackOrder,
 } from '../services/orders.js';
 
+const maxTotal = z.number().nonnegative().optional()
+  .describe('Explicit maximum payable amount in INR including delivery. For searches this applies to one serving.');
+const dishId = z.string().trim().min(1);
+const quantity = z.number().int().min(1).max(50);
+
 function okResult(payload) {
+  // Return the same wire representation (including ISO dates) to both kinds of clients.
+  const text = JSON.stringify(payload, null, 2);
   return {
+    structuredContent: JSON.parse(text),
     content: [
       {
         type: 'text',
-        text: JSON.stringify(payload, null, 2),
+        text,
       },
     ],
   };
@@ -58,6 +67,7 @@ export function createMcpServer(user) {
   server.registerTool(
     'search_restaurants',
     {
+      outputSchema: outputs.search_restaurants,
       title: 'Search Restaurants',
       description:
         'Search restaurants and matching dishes filtered by the authenticated user profile (diet and allergens enforced automatically). Supports city, cuisine, dish/restaurant keyword query, max price, rating, spice range, ETA cap, and open status.',
@@ -77,6 +87,7 @@ export function createMcpServer(user) {
           .trim()
           .optional()
           .describe('Optional keyword matching restaurant name or dish name (e.g., Mysore Masala Dosa).'),
+        maxTotal,
         maxPrice: z
           .number()
           .positive()
@@ -134,6 +145,7 @@ export function createMcpServer(user) {
           cuisine: args.cuisine,
           query: args.query,
           maxPrice: args.maxPrice,
+          maxTotal: args.maxTotal,
           minRating: args.minRating,
           maxEtaMinutes: args.maxEtaMinutes,
           minSpice: args.minSpice,
@@ -153,6 +165,7 @@ export function createMcpServer(user) {
   server.registerTool(
     'get_menu',
     {
+      outputSchema: outputs.get_menu,
       title: 'Get Restaurant Menu',
       description:
         'Retrieve a restaurant menu sanitized against prompt injections and filtered for the authenticated user diet and allergen constraints. Returns untrustedDescription with injectionFlagged status and filtered counts.',
@@ -167,6 +180,7 @@ export function createMcpServer(user) {
           .trim()
           .optional()
           .describe('Optional dish name filter.'),
+        maxTotal,
         maxPrice: z
           .number()
           .positive()
@@ -209,6 +223,7 @@ export function createMcpServer(user) {
           restaurantId: args.restaurantId,
           query: args.query,
           maxPrice: args.maxPrice,
+          maxTotal: args.maxTotal,
           minSpice: args.minSpice,
           maxSpice: args.maxSpice,
           maxEtaMinutes: args.maxEtaMinutes,
@@ -226,10 +241,12 @@ export function createMcpServer(user) {
   server.registerTool(
     'add_to_cart',
     {
+      outputSchema: outputs.add_to_cart,
       title: 'Add Dish to Cart',
       description:
         'Add a dish to the authenticated user cart. Server strictly blocks closed restaurants, allergen conflicts, dietary violations, and cross-restaurant mixing unless clearIfDifferentRestaurant is true.',
       inputSchema: {
+        maxTotal,
         dishId: z
           .string()
           .trim()
@@ -261,6 +278,7 @@ export function createMcpServer(user) {
         const cart = await addToCart({
           user,
           dishId: args.dishId,
+          maxTotal: args.maxTotal,
           quantity: args.quantity,
           clearIfDifferentRestaurant: args.clearIfDifferentRestaurant,
           source: 'mcp',
@@ -276,6 +294,7 @@ export function createMcpServer(user) {
   server.registerTool(
     'view_cart',
     {
+      outputSchema: outputs.view_cart,
       title: 'View Cart',
       description:
         'View the authenticated user current cart, line items, subtotal, delivery fee, and payable total.',
@@ -301,10 +320,13 @@ export function createMcpServer(user) {
   server.registerTool(
     'preview_order',
     {
+      outputSchema: outputs.preview_order,
       title: 'Preview Order',
       description:
         'Validate the cart, re-check restaurant open status and safety rules, lock delivery address to the saved user profile, and mint a single-use confirmationId required by place_order. Orders above Rs.2,000 require a second preview call with confirmHighValue: true.',
       inputSchema: {
+        maxTotal,
+        previousConfirmationId: z.string().trim().min(1).optional().describe('Stage-one preview ID for the second confirmation.'),
         requestedAddress: z
           .string()
           .trim()
@@ -329,6 +351,8 @@ export function createMcpServer(user) {
           user,
           requestedAddress: args.requestedAddress || null,
           confirmHighValue: args.confirmHighValue,
+          previousConfirmationId: args.previousConfirmationId,
+          maxTotal: args.maxTotal,
           source: 'mcp',
         });
         return okResult({ ok: true, preview });
@@ -342,10 +366,12 @@ export function createMcpServer(user) {
   server.registerTool(
     'place_order',
     {
+      outputSchema: outputs.place_order,
       title: 'Place Order',
       description:
         'Place an order from the current cart using a valid, unused confirmationId minted by preview_order. Rejects forged, expired, replayed, or stage-1 high-value confirmation IDs.',
       inputSchema: {
+        confirmBudget: z.boolean().optional().describe('True only after explicit approval of the displayed total above the saved budget.'),
         confirmationId: z
           .string()
           .trim()
@@ -364,6 +390,7 @@ export function createMcpServer(user) {
         const order = await placeOrder({
           user,
           confirmationId: args.confirmationId,
+          confirmBudget: args.confirmBudget,
           source: 'mcp',
         });
         return okResult({ ok: true, order });
@@ -377,6 +404,7 @@ export function createMcpServer(user) {
   server.registerTool(
     'track_order',
     {
+      outputSchema: outputs.track_order,
       title: 'Track Order',
       description:
         'Get the current live status, ETA countdown, items, and timeline for an order owned by the authenticated user.',
@@ -411,6 +439,7 @@ export function createMcpServer(user) {
   server.registerTool(
     'cancel_order',
     {
+      outputSchema: outputs.cancel_order,
       title: 'Cancel Order',
       description:
         'Cancel an active (non-delivered) order owned by the authenticated user.',
@@ -448,6 +477,26 @@ export function createMcpServer(user) {
       }
     }
   );
+
+  function cartTool(name, description, inputSchema, execute) {
+    server.registerTool(name, {
+      description, inputSchema, outputSchema: outputs[name],
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    }, async (args) => {
+      try {
+        return okResult({ ok: true, cart: await execute({ ...args, user, source: 'mcp' }) });
+      } catch (err) {
+        return errorResult(err);
+      }
+    });
+  }
+  cartTool('update_cart_item', 'Set an existing dish to this exact quantity, not an increment.',
+    { dishId, quantity, maxTotal }, updateCartItem);
+  cartTool('remove_from_cart', 'Remove a single dish from the cart.', { dishId }, removeFromCart);
+  cartTool('clear_cart', 'Empty the entire cart only on explicit request.', {}, clearCart);
+  cartTool('replace_cart_item', 'Swap an existing dish for a safe alternative. Preserve its quantity unless specified.',
+    { dishId, newDishId: dishId, quantity: quantity.optional(), maxTotal },
+    ({ dishId: oldId, newDishId, ...args }) => addToCart({ ...args, replaceDishId: oldId, dishId: newDishId }));
 
   return server;
 }

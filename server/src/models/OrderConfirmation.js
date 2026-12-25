@@ -26,6 +26,9 @@ const orderConfirmationSchema = new mongoose.Schema(
     },
     restaurantId: { type: String, required: true },
     restaurantName: { type: String, required: true },
+    maxTotal: { type: Number, default: null },
+    budget: Number,
+    previousConfirmationId: String,
     cartHash: { type: String, required: true },
     itemsSnapshot: {
       type: [confirmationItemSchema],
