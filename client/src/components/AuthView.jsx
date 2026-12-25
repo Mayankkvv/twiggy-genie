@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Radio, ShieldCheck, Sparkles, UtensilsCrossed, Zap } from 'lucide-react';
+import { ArrowRight, Radio, ShieldCheck, UtensilsCrossed, Zap } from 'lucide-react';
 import { apiRequest } from '../lib/api.js';
 import ThemeToggle from './ThemeToggle.jsx';
 
@@ -82,8 +82,8 @@ export default function AuthView({ meta, onAuthenticated }) {
       <div className="auth-shell">
         <section className="auth-story">
           <div className="flex items-center gap-3">
-            <span className="brand-mark"><Sparkles size={24} /></span>
-            <h1 className="mr-auto text-xl sm:text-3xl font-extrabold">Twiggy <span className="text-orange-400">Genie</span></h1>
+            <span className="brand-mark" aria-hidden="true" />
+            <h1 className="mr-auto text-xl sm:text-3xl leading-snug whitespace-nowrap font-extrabold">Twiggy <span className="text-orange-400">Genie</span></h1>
             <ThemeToggle />
           </div>
           <div className="auth-intro">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bot, Loader2, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { Loader2, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { streamChat } from '../lib/api.js';
 import ToolCallCard from './ToolCallCard.jsx';
 
@@ -230,11 +230,9 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
     <aside className="genie flex flex-col h-full bg-slate-50 border-l border-slate-200">
       <div className="px-3 py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-white text-slate-900">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-700 flex items-center justify-center shrink-0">
-            <Bot className="w-4 h-4" />
-          </div>
+          <span className="brand-mark" aria-hidden="true" />
           <div className="min-w-0">
-            <p className="text-sm font-bold truncate">Twiggy Genie</p>
+            <p className="text-sm font-bold whitespace-nowrap">Twiggy Genie</p>
             <p className="text-[11px] text-slate-500">Safe AI ordering assistant</p>
           </div>
         </div>

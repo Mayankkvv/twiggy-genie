@@ -5,7 +5,6 @@ import {
   ShieldCheck,
   ShoppingCart,
   Store,
-  Sparkles,
 } from 'lucide-react';
 import { apiRequest, getStoredToken, setStoredToken } from './lib/api.js';
 import AuthView from './components/AuthView.jsx';
@@ -212,16 +211,14 @@ export default function App() {
   return (
     <div className="h-dvh flex flex-col overflow-hidden bg-slate-50">
       {/* Top Navbar */}
-      <header className="h-17 shrink-0 bg-white border-b border-slate-200 px-4 md:px-6 flex items-center justify-between gap-3 z-20">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="brand-mark">
-            <Sparkles size={20} />
-          </div>
+      <header className="min-h-18 py-2 shrink-0 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 z-20">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="brand-mark" aria-hidden="true" />
           <div className="min-w-0">
-            <h1 className="text-lg font-extrabold text-slate-900 leading-none truncate">
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug whitespace-nowrap">
               Twiggy <span className="text-orange-600">Genie</span>
             </h1>
-            <p className="text-[11px] text-slate-500 truncate mt-1">
+            <p className="text-[11px] sm:text-xs text-slate-500 truncate">
               {user.profile?.city} • <span className="uppercase">{user.profile?.diet}</span>
               {user.profile?.allergens?.length
                 ? ` • No ${user.profile.allergens.join(', ')}`
@@ -231,7 +228,7 @@ export default function App() {
           </div>
         </div>
 
-        <nav className="hidden md:flex items-center gap-1 shrink-0">
+        <nav className="hidden min-[900px]:flex items-center gap-1 shrink-0">
           {tabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -271,7 +268,7 @@ export default function App() {
       </header>
 
       {/* Mobile Nav Tabs */}
-      <nav className="md:hidden shrink-0 bg-white border-b border-slate-200 px-1 py-1 grid grid-cols-[1fr_1fr_1fr_1.3fr]">
+      <nav className="min-[900px]:hidden shrink-0 bg-white border-b border-slate-200 px-1 py-1 grid grid-cols-[1fr_1fr_1fr_1.3fr]">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
