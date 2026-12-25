@@ -353,7 +353,7 @@ export default function App() {
           )}
         </main>
 
-        <GenieAssistant onToolMutation={refreshAll} cart={cart} orders={orders}
+        <GenieAssistant onToolMutation={refreshAll} cart={cart} orders={orders} usual={memory?.suggestedUsual}
           openCart={() => setTab('cart')}
           openOrder={id => { setSelectedOrderId(id); setTab('orders'); }} />
       </div>

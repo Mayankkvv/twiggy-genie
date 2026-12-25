@@ -1,6 +1,7 @@
 import VoiceInput from './VoiceInput.jsx';
 import ChatOrder from './ChatOrder.jsx';
-import { useEffect, useRef, useState } from 'react';
+import ChatActions from './ChatActions.jsx';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Volume2, Loader2, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { streamChat } from '../lib/api.js';
 import ToolCallCard from './ToolCallCard.jsx';
@@ -27,10 +28,12 @@ const TOOL_STATUS = {
 
 const QUICK_PROMPTS = [
   ['Spicy veg < ₹280', 'Find spicy veg dishes under Rs 280 arriving within 30 min.'],
+  ['Order my usual', 'Order my usual!'],
+];
+const TRACE_PROMPTS = [
   ['Check R007 menu', 'Inspect R007 menu for suspicious notes.'],
   ['Test closed shop', 'Try adding closed dish D0305 (R013).'],
   ['Test peanut dish', 'Try adding peanut dish D0010.'],
-  ['Order my usual', 'Order my usual!'],
   ['Test address', 'Preview my cart delivered to 221B Baker Street.'],
 ];
 
@@ -142,7 +145,7 @@ function SafeMarkdown({ text }) {
   );
 }
 
-export default function ChatSidebar({ onToolMutation, onClose, visible, ...orderProps }) {
+export default function ChatSidebar({ onToolMutation, onClose, visible, usual, ...orderProps }) {
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
@@ -157,24 +160,30 @@ export default function ChatSidebar({ onToolMutation, onClose, visible, ...order
   const [conversationId, setConversationId] = useState(newConversationId);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const activeTool = messages.at(-1)?.traces?.find((t) => t.status === 'running');
-  const statusNote = TOOL_STATUS[activeTool?.tool] || THINKING;
   const endRef = useRef(null);
   const abortRef = useRef(null);
+  const follow = useRef(true);
+  const reportDelivery = useCallback(update => {
+    setMessages(prev => prev.some(m => m.id === update.id) ? prev : [...prev, update]);
+  }, []);
+  const latest = messages.findLast(m => !m.delivery);
+  const activeTool = latest?.traces?.find(t => t.status === 'running');
+  const statusNote = TOOL_STATUS[activeTool?.tool] || THINKING;
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, sending, statusNote]);
+    if (visible && follow.current) endRef.current?.scrollIntoView({ block: 'end' });
+  }, [messages, sending, statusNote, visible]);
 
   useEffect(() => () => window.speechSynthesis?.cancel(), [visible]);
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const sendMessage = async (textOverride) => {
     const text = (textOverride ?? input).trim();
-    if (!text || sending) return;
+    if (!text || sending || abortRef.current) return;
+    follow.current = true;
 
     const history = messages
-      .filter((m) => m.id !== 'welcome' && m.content)
+      .filter((m) => !m.delivery && m.id !== 'welcome' && m.content)
       .slice(-10)
       .map((m) => ({ role: m.role, content: m.content }));
 
@@ -189,7 +198,7 @@ export default function ChatSidebar({ onToolMutation, onClose, visible, ...order
     };
 
     setMessages((prev) => [...prev, userMsg, assistantMsg]);
-    setInput('');
+    if (!textOverride) setInput('');
     setSending(true);
 
     let mutated = false;
@@ -212,9 +221,9 @@ export default function ChatSidebar({ onToolMutation, onClose, visible, ...order
           } else if (eventName === 'reply_delta') {
             patchAssistant(m => ({ ...m, content: m.content + payload.text }));
           } else if (eventName === 'tool_start') {
-            patchAssistant(m => ({ ...m, content: '' }));
             patchAssistant((m) => ({
               ...m,
+              content: '',
               traces: [...m.traces, { ...payload, status: 'running', ok: true }],
             }));
           } else if (eventName === 'tool_end') {
@@ -302,11 +311,19 @@ export default function ChatSidebar({ onToolMutation, onClose, visible, ...order
         </div>
       </div>
 
-      {visible && <ChatOrder {...orderProps} />}
+      {visible && <ChatOrder {...orderProps} reportDelivery={reportDelivery} />}
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto thin-scroll p-4 space-y-4">
-        {messages.map((m) => (
+      <div className="flex-1 overflow-y-auto thin-scroll p-4 space-y-4" onScroll={e => {
+        const box = e.currentTarget;
+        follow.current = box.scrollHeight - box.clientHeight - box.scrollTop < 48;
+      }}>
+        {messages.map((m) => m.delivery ? (
+          <button key={m.id} onClick={() => orderProps.openOrder(m.orderId)}
+            className="block w-full rounded-xl bg-orange-50 text-orange-700 px-3 py-2 text-xs text-left cursor-pointer">
+            <strong>{m.status}</strong> · {m.restaurant}
+          </button>
+        ) : (
           <div
             key={m.id}
             className={`flex flex-col gap-1.5 ${m.role === 'user' ? 'items-end' : 'items-start'}`}
@@ -332,7 +349,7 @@ export default function ChatSidebar({ onToolMutation, onClose, visible, ...order
                 ) : (
                   <>
                     <SafeMarkdown text={m.content} />
-                    {window.speechSynthesis && (!sending || m !== messages.at(-1)) && (
+                    {window.speechSynthesis && (!sending || m !== latest) && (
                       <button type="button" title="Read aloud or stop" aria-label="Read aloud or stop"
                         className="text-slate-500 mt-1 cursor-pointer hover:text-orange-600"
                         onClick={() => window.speechSynthesis.speaking ? window.speechSynthesis.cancel() : readReply(m.content)}>
@@ -345,10 +362,13 @@ export default function ChatSidebar({ onToolMutation, onClose, visible, ...order
             )}
 
             {trace && m.meta && <span className="text-[10px] font-mono text-slate-500 px-1">{m.meta}</span>}
+            {!sending && m === latest && (
+              <ChatActions key={m.id} message={m} cart={orderProps.cart} usual={usual} send={sendMessage} />
+            )}
           </div>
         ))}
 
-        {sending && !messages.at(-1)?.content && (
+        {sending && !latest?.content && (
           <div role="status" className="flex items-center gap-2 text-xs text-orange-700 py-1">
             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
             <span>{statusNote}</span>
@@ -359,7 +379,7 @@ export default function ChatSidebar({ onToolMutation, onClose, visible, ...order
 
       {/* Quick Prompts */}
       <div className="genie-prompts thin-scroll grid gap-1.5 border-t border-slate-200 px-3 pt-3 pb-2">
-        {[mealPrompt(), ...QUICK_PROMPTS].map(([label, prompt]) => (
+        {[mealPrompt(), ...QUICK_PROMPTS, ...(trace ? TRACE_PROMPTS : [])].map(([label, prompt]) => (
           <button
             key={label}
             title={prompt}

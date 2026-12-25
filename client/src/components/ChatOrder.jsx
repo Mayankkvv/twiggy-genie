@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bike, ShoppingBag, X } from 'lucide-react';
 import { formatINR, streamOrder } from '../lib/api.js';
 
@@ -9,21 +9,36 @@ const stages = {
 
 const terminal = status => ['CANCELLED', 'DELIVERED'].includes(status);
 
-function Tracking({ order, onOpen, onDismiss }) {
+function Tracking({ order, onOpen, onDismiss, reportDelivery }) {
   const [current, setCurrent] = useState(order);
   const [offline, setOffline] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const status = terminal(order.status) ? order.status : current.status;
   const done = terminal(status);
+  const previous = useRef(order.status);
+  useEffect(() => {
+    if (previous.current === status) return;
+    previous.current = status;
+    reportDelivery({
+      id: order.orderId + '-' + status, delivery: true, orderId: order.orderId,
+      restaurant: order.restaurantName, status: stages[status],
+    });
+  }, [status, order.orderId, order.restaurantName, reportDelivery]);
   useEffect(() => {
     if (done) return;
     const controller = new AbortController();
     const { signal } = controller;
+    let completed = false;
     streamOrder({ orderId: order.orderId, signal, onEvent(event, data) {
       if (signal.aborted) return;
-      if (event === 'order_update') setCurrent(data);
+      if (event === 'order_update') {
+        completed = terminal(data.status);
+        setCurrent(data);
+      }
       if (event === 'stream_error') setOffline(true);
-    }}).catch(() => { if (!signal.aborted) setOffline(true); });
+    }}).then(() => {
+      if (!signal.aborted && !completed) setOffline(true);
+    }).catch(() => { if (!signal.aborted) setOffline(true); });
     return () => controller.abort();
   }, [order.orderId, attempt, done]);
   return (
@@ -39,7 +54,7 @@ function Tracking({ order, onOpen, onDismiss }) {
   );
 }
 
-export default function ChatOrder({ cart, orders, openCart, openOrder }) {
+export default function ChatOrder({ cart, orders, openCart, openOrder, reportDelivery }) {
   const [dismissed, setDismissed] = useState([]);
   const active = orders.filter((o, index) => !terminal(o.status) ||
     (index === 0 && !dismissed.includes(o.orderId)));
@@ -54,6 +69,7 @@ export default function ChatOrder({ cart, orders, openCart, openOrder }) {
         </button>
       )}
       {active.map(order => <Tracking key={order.orderId} order={order} onOpen={openOrder}
+        reportDelivery={reportDelivery}
         onDismiss={() => setDismissed(prev => [...prev, order.orderId])} />)}
     </section>
   );
