@@ -222,10 +222,58 @@ button[type=submit].bg-orange-600:hover { box-shadow: 0 6px 18px #ea580c40; }
   transform: rotate(45deg);
   background: white;
 }
-@media (width < 64rem) {
-  #root:has(#genie-panel:not([hidden])) :is(header, nav, .workspace) {
-    visibility: hidden;
+.genie-divider {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 12px;
+  display: grid;
+  place-items: center;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  background: #e2e8f0;
+}
+.genie-divider::before {
+  content: "";
+  width: 4px;
+  height: 48px;
+  background: #64748b;
+  border-radius: 8px;
+}
+.genie-divider:is(:hover, :focus-visible, :active) {
+  background: #ffedd5;
+  outline-offset: -2px;
+}
+.genie-divider:is(:hover, :focus-visible, :active)::before {
+  background: #ea580c;
+}
+@media (width < 48rem) {
+  .genie-divider {
+    inset: 0 0 auto;
+    width: auto;
+    height: 20px;
+    cursor: row-resize;
   }
+  .genie-divider::before { width: 52px; height: 4px; }
+}
+.genie-panel-body { container-type: size; }
+.genie-prompts {
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+}
+@container (height < 460px) {
+  .genie > div:first-child { padding-block: 6px; }
+  .genie-prompts {
+    padding-block: 4px;
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+  .genie-prompts button { padding-block: 5px; }
+}
+@container (height < 360px) {
+  .genie-prompts { max-height: 72px; }
+}
+@container (height < 310px) {
+  .genie-prompts { max-height: 39px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .genie-launcher { animation: genie-arrive .32s ease-out; }

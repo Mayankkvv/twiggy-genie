@@ -296,8 +296,8 @@ export default function App() {
       </nav>
 
       {/* Main Split Workspace */}
-      <div className="flex-1 flex overflow-hidden">
-        <main className="workspace flex-1 min-w-0 overflow-y-auto thin-scroll p-3 sm:p-5 xl:p-6">
+      <div className="flex-1 flex max-md:flex-col overflow-hidden">
+        <main id="food-workspace" className="workspace flex-1 min-w-0 min-h-0 overflow-y-auto thin-scroll p-3 sm:p-5 xl:p-6">
           {tab === 'browse' && (
             <BrowseView
               user={user}

@@ -314,7 +314,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
       </div>
 
       {/* Quick Prompts */}
-      <div className="grid grid-cols-2 gap-1.5 border-t border-slate-800 px-3 pt-3 pb-2">
+      <div className="genie-prompts thin-scroll grid gap-1.5 border-t border-slate-800 px-3 pt-3 pb-2">
         {QUICK_PROMPTS.map(([label, prompt]) => (
           <button
             key={label}

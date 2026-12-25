@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowUpRight, X } from 'lucide-react';
 import ChatSidebar from './ChatSidebar.jsx';
 
@@ -19,12 +19,81 @@ function GenieFace() {
   );
 }
 
+function useChatSize(panel, open) {
+  const [sizes, setSizes] = useState({});
+  const [bounds, setBounds] = useState(null);
+  const drag = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const container = panel.current.parentElement;
+    const observer = new ResizeObserver(([entry]) => setBounds(entry.contentRect));
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [open, panel]);
+
+  const stacked = window.matchMedia('(width < 48rem)').matches;
+  const axis = stacked ? 'height' : 'width';
+  const extent = bounds?.[axis] ?? 0;
+  const max = Math.max(0, extent - (stacked ? Math.min(140, extent * 0.24) : 340));
+  const min = Math.min(max, stacked ? Math.min(290, extent * 0.52) : 332);
+  const initial = stacked ? extent * 0.62 : Math.min(432, extent * 0.28 + 12);
+  const clamp = (value) => Math.round(Math.max(min, Math.min(max, value)));
+  const size = clamp(sizes[axis] ?? initial);
+  const resize = (value) => setSizes((prev) => ({ ...prev, [axis]: clamp(value) }));
+  const reset = () => setSizes((prev) => ({ ...prev, [axis]: undefined }));
+  const position = (event) => stacked ? event.clientY : event.clientX;
+
+  function onKeyDown(event) {
+    const step = event.shiftKey ? 64 : 16;
+    switch (event.key) {
+      case stacked ? 'ArrowUp' : 'ArrowLeft': resize(size + step); break;
+      case stacked ? 'ArrowDown' : 'ArrowRight': resize(size - step); break;
+      case 'Home': resize(min); break;
+      case 'End': resize(max); break;
+      case 'Enter': reset(); break;
+      default: return;
+    }
+    event.preventDefault();
+  }
+
+  const divider = (
+    <div
+      className="genie-divider"
+      role="separator"
+      tabIndex={0}
+      aria-label="Resize chat and food menu"
+      aria-controls="genie-panel food-workspace"
+      aria-orientation={stacked ? 'horizontal' : 'vertical'}
+      aria-valuemin={Math.round(min)}
+      aria-valuemax={Math.round(max)}
+      aria-valuenow={size}
+      aria-valuetext={`Chat ${axis} ${size} pixels`}
+      title="Drag or use arrow keys to resize. Double-click or press Enter to reset."
+      onKeyDown={onKeyDown}
+      onDoubleClick={reset}
+      onPointerDown={(event) => {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag.current = { axis, start: position(event), size };
+      }}
+      onPointerMove={(event) => {
+        if (drag.current?.axis !== axis || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        resize(drag.current.size + drag.current.start - position(event));
+      }}
+      onLostPointerCapture={() => { drag.current = null; }}
+    />
+  );
+  return { size: bounds ? size : '40%', divider };
+}
+
 export default function GenieAssistant({ onToolMutation }) {
   const [mode, setMode] = useState('invite');
   const launcher = useRef(null);
   const panel = useRef(null);
   const open = mode === 'open';
   const inviting = mode === 'invite';
+  const { size, divider } = useChatSize(panel, open);
 
   useEffect(() => {
     if (open) {
@@ -87,10 +156,11 @@ export default function GenieAssistant({ onToolMutation }) {
           onKeyDown={(event) => {
             if (event.key === 'Escape') close();
           }}
-          className="shrink-0 outline-none max-lg:fixed max-lg:inset-0 max-lg:z-40 lg:w-[clamp(320px,28vw,420px)]"
+          style={{ flexBasis: size }}
+          className="relative shrink-0 min-w-0 min-h-0 outline-none pl-3 max-md:pl-0 max-md:pt-5"
         >
-          <div aria-hidden="true" onClick={close} className="absolute inset-0 bg-slate-950/50 lg:hidden" />
-          <div className="genie-panel-body relative h-full ml-auto max-lg:max-w-sm">
+          {divider}
+          <div className="genie-panel-body relative h-full">
             <ChatSidebar onToolMutation={onToolMutation} onClose={close} />
           </div>
         </div>
