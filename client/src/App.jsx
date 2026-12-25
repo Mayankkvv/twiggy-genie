@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Bot,
   LogOut,
   Package,
   ShieldCheck,
@@ -14,7 +13,7 @@ import BrowseView from './components/BrowseView.jsx';
 import CartCheckoutView from './components/CartCheckoutView.jsx';
 import OrdersView from './components/OrdersView.jsx';
 import ProfileAuditView from './components/ProfileAuditView.jsx';
-import ChatSidebar from './components/ChatSidebar.jsx';
+import GenieAssistant from './components/GenieAssistant.jsx';
 
 const FALLBACK_META = {
   cities: ['Bengaluru', 'Mumbai', 'Delhi', 'Chennai', 'Hyderabad', 'Pune'],
@@ -30,7 +29,6 @@ export default function App() {
   const [booting, setBooting] = useState(true);
 
   const [tab, setTab] = useState('browse'); // browse | cart | orders | profile
-  const [chatOpenMobile, setChatOpenMobile] = useState(false);
 
   const [cart, setCart] = useState({ items: [], itemCount: 0, subtotal: 0, deliveryFee: 0, total: 0 });
   const [orders, setOrders] = useState([]);
@@ -211,7 +209,7 @@ export default function App() {
   ];
 
   return (
-    <div className="h-screen flex flex-col overflow-hidden bg-slate-50">
+    <div className="h-dvh flex flex-col overflow-hidden bg-slate-50">
       {/* Top Navbar */}
       <header className="h-17 shrink-0 bg-white border-b border-slate-200 px-4 md:px-6 flex items-center justify-between gap-3 z-20">
         <div className="flex items-center gap-3 min-w-0">
@@ -258,14 +256,6 @@ export default function App() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setChatOpenMobile(true)}
-            className="lg:hidden inline-flex items-center gap-1 bg-slate-900 text-white text-xs font-semibold px-2.5 py-1.5 rounded-xl cursor-pointer"
-          >
-            <Bot className="w-3.5 h-3.5" />
-            AI Chat
-          </button>
           <button
             type="button"
             onClick={handleLogout}
@@ -349,28 +339,13 @@ export default function App() {
           )}
         </main>
 
-        {/* Desktop AI Chat Sidebar */}
-        <div className="hidden lg:block w-[clamp(320px,28vw,420px)] shrink-0 h-full">
-          <ChatSidebar onToolMutation={refreshAll} />
-        </div>
+        <GenieAssistant onToolMutation={refreshAll} />
       </div>
-
-      {/* Mobile AI Chat Drawer */}
-      {chatOpenMobile && (
-        <div className="fixed inset-0 z-50 lg:hidden bg-slate-950/50 flex justify-end">
-          <div className="w-full max-w-sm h-full">
-            <ChatSidebar
-              onToolMutation={refreshAll}
-              onCloseMobile={() => setChatOpenMobile(false)}
-            />
-          </div>
-        </div>
-      )}
 
       {/* Toast */}
       {toast && (
         <div
-          className={`fixed bottom-4 left-4 z-50 max-w-sm px-4 py-2.5 rounded-2xl shadow-lg text-xs font-semibold border ${
+          className={`pointer-events-none fixed bottom-26 sm:bottom-4 left-4 right-4 sm:right-auto z-50 max-w-sm px-4 py-2.5 rounded-2xl shadow-lg text-xs font-semibold border ${
             toast.type === 'error'
               ? 'bg-red-600 text-white border-red-700'
               : 'bg-slate-900 text-white border-slate-800'

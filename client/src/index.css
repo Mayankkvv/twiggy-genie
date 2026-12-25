@@ -199,3 +199,46 @@ button[type=submit].bg-orange-600:hover { box-shadow: 0 6px 18px #ea580c40; }
 .genie-reply strong { color: white; }
 .genie-reply code { background: #273448; color: #fdba74; }
 .genie input::placeholder { color: #94a3b8; }
+
+.workspace:has(+ .genie-launcher) {
+  padding-bottom: 8rem;
+  scroll-padding-bottom: 8rem;
+}
+.genie-face {
+  background: linear-gradient(145deg, #ff943d, #ea4805 80%);
+  box-shadow: 0 6px 18px #c2410c40;
+}
+.genie-invite {
+  position: relative;
+  box-shadow: 0 8px 30px #19223826;
+}
+.genie-invite::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 6px);
+  right: -6px;
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  background: white;
+}
+@media (width < 64rem) {
+  #root:has(#genie-panel:not([hidden])) :is(header, nav, .workspace) {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .genie-launcher { animation: genie-arrive .32s ease-out; }
+  .genie-eyes {
+    transform-origin: 28px 29px;
+    animation: genie-blink 4s infinite;
+  }
+  .genie-panel-body { animation: genie-arrive .2s ease-out; }
+}
+@keyframes genie-arrive {
+  from { opacity: 0; transform: translateY(12px); }
+}
+@keyframes genie-blink {
+  0%, 88%, 94%, 100% { transform: scaleY(1); }
+  91% { transform: scaleY(.1); }
+}

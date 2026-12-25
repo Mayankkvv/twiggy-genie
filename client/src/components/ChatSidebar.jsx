@@ -119,7 +119,7 @@ function SafeMarkdown({ text }) {
   );
 }
 
-export default function ChatSidebar({ onToolMutation, onCloseMobile }) {
+export default function ChatSidebar({ onToolMutation, onClose }) {
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
@@ -258,16 +258,14 @@ export default function ChatSidebar({ onToolMutation, onCloseMobile }) {
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
-          {onCloseMobile && (
-            <button
-              type="button"
-              aria-label="Close chat"
-              onClick={onCloseMobile}
-              className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 lg:hidden cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+          <button
+            type="button"
+            aria-label="Close chat"
+            onClick={onClose}
+            className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
