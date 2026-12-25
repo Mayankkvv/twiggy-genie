@@ -20,6 +20,23 @@ const cuisineArt = {
   Desserts: 'jamun', Healthy: 'salad', Biryani: 'biryani', Seafood: 'fish', 'Street Food': 'puri',
 };
 
+function RestaurantCover({ restaurant }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return <div className="food-cover food-placeholder"><Store size={38} /></div>;
+  }
+  return (
+    <img
+      className="food-cover"
+      loading="lazy"
+      src={`/restaurants/${encodeURIComponent(restaurant.id)}.jpg`}
+      alt={`Illustrative venue for ${restaurant.name}, ${restaurant.cuisine}`}
+      title="AI-generated restaurant illustration"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 function FoodCover({ cuisine, name = '' }) {
   const photo = ['idli', 'dosa', 'biryani', 'jamun', 'noodles', 'salad', 'pani puri']
     .find((dish) => name.toLowerCase().includes(dish)) || cuisineArt[cuisine];
@@ -377,7 +394,7 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
                   }`}
                 >
                   <div>
-                    <FoodCover cuisine={r.cuisine} name={sampleDishes[0]?.name} />
+                    <RestaurantCover restaurant={r} />
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="restaurant-labels flex flex-wrap items-center gap-1.5">
