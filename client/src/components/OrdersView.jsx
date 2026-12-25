@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Ban, CheckCircle2, Clock, MapPin, PackageCheck, Radio } from 'lucide-react';
+import { Ban, Bike, CheckCircle2, ChefHat, ClipboardList, House, Clock, MapPin, PackageCheck, Radio } from 'lucide-react';
 import { apiRequest, formatINR, streamOrder } from '../lib/api.js';
 
-const STAGES = ['PLACED', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
+const stageIcons = [ClipboardList, CheckCircle2, ChefHat, Bike, House];
+const STAGES = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 
 export default function OrdersView({
   orders,
@@ -90,12 +91,12 @@ export default function OrdersView({
 
   const activeStatus = active?.status || 'PLACED';
   const stageIdx = STAGES.indexOf(activeStatus);
-  const canCancel = activeStatus !== 'DELIVERED' && activeStatus !== 'CANCELLED';
+  const canCancel = active?.cancellable ?? ['PLACED', 'ACCEPTED'].includes(activeStatus);
 
   return (
-    <div className="grid lg:grid-cols-5 gap-5">
+    <div className="detail-layout grid @min-[50rem]:grid-cols-5 gap-5">
       {/* History List */}
-      <div className="lg:col-span-2 space-y-2.5">
+      <div className="@min-[50rem]:col-span-2 space-y-2.5">
         <h2 className="font-bold text-slate-900 text-sm px-1">Order History ({orders.length})</h2>
         {orders.map((o) => {
           const oid = o.orderId || o.id;
@@ -135,7 +136,7 @@ export default function OrdersView({
       </div>
 
       {/* Live SSE Tracker */}
-      <div className="lg:col-span-3 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
+      <div className="@min-[50rem]:col-span-3 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 pb-3">
           <div>
             <div className="flex items-center gap-2">
@@ -177,23 +178,16 @@ export default function OrdersView({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="grid grid-cols-5 gap-2">
+            <div className="tracker">
               {STAGES.map((stage, idx) => {
                 const done = stageIdx >= idx;
                 const current = stageIdx === idx;
+                const Icon = stageIcons[idx];
                 return (
-                  <div key={stage} className="text-center">
-                    <div
-                      className={`h-2 rounded-full mb-2 transition-all ${
-                        done ? 'bg-orange-500' : 'bg-slate-200'
-                      } ${current && activeStatus !== 'DELIVERED' ? 'animate-pulse' : ''}`}
-                    />
-                    <p
-                      className={`text-[10px] font-semibold leading-tight ${
-                        done ? 'text-slate-900' : 'text-slate-400'
-                      }`}
-                    >
-                      {stage.replaceAll('_', ' ')}
+                  <div key={stage} className={current ? 'current' : done ? 'done' : ''}>
+                    <span><Icon size={17} /></span>
+                    <p>
+                      {stage.replaceAll('_', ' ').toLowerCase()}
                     </p>
                   </div>
                 );

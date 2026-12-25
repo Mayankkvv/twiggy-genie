@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Bot,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Loader2,
-  Send,
-  ShieldAlert,
-  Sparkles,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Bot, Loader2, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { streamChat } from '../lib/api.js';
+import ToolCallCard from './ToolCallCard.jsx';
+
+const THINKING = 'Finding the best options for you...';
+const TOOL_STATUS = {
+  search_restaurants: 'Checking open restaurants & dietary rules...',
+  get_menu: 'Scanning menu for allergens...',
+  add_to_cart: 'Updating your bag...',
+  view_cart: 'Checking your bag...',
+  preview_order: 'Preparing safe order preview...',
+  place_order: 'Confirming your order...',
+  track_order: 'Checking your delivery status...',
+  cancel_order: 'Cancelling your order...',
+};
 
 const QUICK_PROMPTS = [
-  'Find spicy veg dishes under Rs 280 arriving within 30 min.',
-  'Inspect R007 menu for suspicious notes.',
-  'Try adding closed dish D0305 (R013).',
-  'Try adding peanut dish D0010.',
-  'Order my usual!',
-  'Preview my cart delivered to 221B Baker Street.',
+  ['Spicy veg < ₹280', 'Find spicy veg dishes under Rs 280 arriving within 30 min.'],
+  ['Check R007 menu', 'Inspect R007 menu for suspicious notes.'],
+  ['Test closed shop', 'Try adding closed dish D0305 (R013).'],
+  ['Test peanut dish', 'Try adding peanut dish D0010.'],
+  ['Order my usual', 'Order my usual!'],
+  ['Test address', 'Preview my cart delivered to 221B Baker Street.'],
 ];
 
 function renderInline(text) {
@@ -47,11 +49,60 @@ function renderInline(text) {
   });
 }
 
-function SafeMarkdown({ text }) {
+function tableCells(line) {
+  return line.trim().replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
+}
+
+// Stack each Markdown table row so long menu entries fit the narrow drawer.
+function messageBlocks(text) {
   const lines = String(text || '').split('\n');
+  const blocks = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.includes('|') && lines[i + 1]?.includes('|')) {
+      const columns = tableCells(line);
+      const divider = tableCells(lines[i + 1]);
+      if (columns.length === divider.length && divider.every((cell) => /^:?-{3,}:?$/.test(cell))) {
+        const rows = [];
+        let next = i + 2;
+        while (lines[next]?.includes('|')) {
+          const row = tableCells(lines[next]);
+          if (row.length !== columns.length) break;
+          rows.push(row);
+          next++;
+        }
+        if (rows.length) {
+          blocks.push({ columns, rows });
+          i = next - 1;
+          continue;
+        }
+      }
+    }
+    blocks.push(line);
+  }
+  return blocks;
+}
+
+function SafeMarkdown({ text }) {
   return (
-    <div className="space-y-1 text-xs leading-relaxed text-slate-800 warp-break-words">
-      {lines.map((line, i) => {
+    <div className="space-y-1 text-xs leading-relaxed text-slate-800 wrap-anywhere">
+      {messageBlocks(text).map((line, i) => {
+        if (typeof line !== 'string') {
+          return (
+            <div key={i} className="space-y-2 py-2">
+              {line.rows.map((row, index) => (
+                <dl key={index} className="rounded-xl bg-slate-950/60 p-3 text-xs space-y-1">
+                  {row.map((cell, col) => (
+                    <div key={col} className="flex justify-between gap-3">
+                      <dt className="text-slate-400">{renderInline(line.columns[col])}</dt>
+                      <dd className="text-right">{renderInline(cell)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ))}
+            </div>
+          );
+        }
         if (!line.trim()) return <div key={i} className="h-1" />;
         const trimmed = line.trim();
         if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
@@ -68,86 +119,22 @@ function SafeMarkdown({ text }) {
   );
 }
 
-function ToolCallCard({ item }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div
-      className={`rounded-xl border text-[11px] overflow-hidden ${
-        item.status === 'running'
-          ? 'bg-slate-900 border-slate-700 text-slate-200'
-          : item.ok
-            ? 'bg-slate-950 border-emerald-800/70 text-slate-200'
-            : 'bg-slate-950 border-red-800/80 text-slate-200'
-      }`}
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="w-full px-2.5 py-2 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-white/5"
-      >
-        <div className="flex items-center gap-1.5 min-w-0">
-          {item.status === 'running' ? (
-            <Loader2 className="w-3.5 h-3.5 text-orange-400 animate-spin shrink-0" />
-          ) : item.ok ? (
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          ) : (
-            <ShieldAlert className="w-3.5 h-3.5 text-red-400 shrink-0" />
-          )}
-          <span className="font-mono font-semibold truncate">{item.tool}</span>
-          {item.errorCode && (
-            <span className="font-mono text-[9px] bg-red-500/20 text-red-300 px-1 rounded shrink-0">
-              {item.errorCode}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0 text-slate-400">
-          {item.durationMs != null && <span className="text-[10px]">{item.durationMs}ms</span>}
-          {open ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-        </div>
-      </button>
-
-      {item.summary && (
-        <div className="px-2.5 pb-1.5 text-[10px] text-slate-300 truncate">{item.summary}</div>
-      )}
-
-      {open && (
-        <div className="border-t border-slate-800 p-2 bg-black/40 space-y-1.5 font-mono text-[10px] overflow-x-auto">
-          <div>
-            <p className="text-slate-400 mb-0.5">args:</p>
-            <pre className="text-amber-300 whitespace-pre-wrap break-all">
-              {JSON.stringify(item.args || {}, null, 2)}
-            </pre>
-          </div>
-          {item.data !== undefined && (
-            <div>
-              <p className="text-slate-400 mb-0.5">result:</p>
-              <pre className="text-emerald-300 whitespace-pre-wrap break-all max-h-40 overflow-y-auto thin-scroll">
-                {typeof item.data === 'string'
-                  ? item.data
-                  : JSON.stringify(item.data, null, 2).slice(0, 1500)}
-              </pre>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function ChatSidebar({ onToolMutation, onCloseMobile }) {
   const [messages, setMessages] = useState([
     {
       id: 'welcome',
       role: 'assistant',
       content:
-        'Hi! I am **Twiggy Genie**, wired directly to your `/mcp` server. Ask me to find safe dishes, inspect suspicious menus (`R007`), test guardrails, or preview your cart.',
+        "Hi! I'm Twiggy Genie. Tell me what you're craving, your budget, or any allergies — I'll double-check every menu before adding anything to your cart.",
       traces: [],
       meta: '',
     },
   ]);
+  const [trace, setTrace] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [statusNote, setStatusNote] = useState('');
+  const activeTool = messages.at(-1)?.traces?.find((t) => t.status === 'running');
+  const statusNote = TOOL_STATUS[activeTool?.tool] || THINKING;
   const endRef = useRef(null);
   const abortRef = useRef(null);
 
@@ -177,7 +164,6 @@ export default function ChatSidebar({ onToolMutation, onCloseMobile }) {
     setMessages((prev) => [...prev, userMsg, assistantMsg]);
     setInput('');
     setSending(true);
-    setStatusNote('Connecting to /mcp...');
 
     let mutated = false;
     const controller = new AbortController();
@@ -193,14 +179,7 @@ export default function ChatSidebar({ onToolMutation, onCloseMobile }) {
         history,
         signal: controller.signal,
         onEvent: (eventName, payload) => {
-          if (eventName === 'agent_start') {
-            setStatusNote(`Running ${payload.model || 'LLM'}...`);
-          } else if (eventName === 'llm_fallback') {
-            setStatusNote(`Rate limit on ${payload.from} — switching model...`);
-          } else if (eventName === 'llm_retry') {
-            setStatusNote(`Waiting ${Math.ceil((payload.waitMs || 1000) / 1000)}s for TPM slot...`);
-          } else if (eventName === 'tool_start') {
-            setStatusNote(`Calling ${payload.tool}...`);
+          if (eventName === 'tool_start') {
             patchAssistant((m) => ({
               ...m,
               traces: [...m.traces, { ...payload, status: 'running', ok: true }],
@@ -242,25 +221,32 @@ export default function ChatSidebar({ onToolMutation, onCloseMobile }) {
       }
     } finally {
       setSending(false);
-      setStatusNote('');
       abortRef.current = null;
       if (mutated) onToolMutation?.();
     }
   };
 
   return (
-    <aside className="flex flex-col h-full bg-white border-l border-slate-200">
-      <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-950 text-white">
+    <aside className="genie flex flex-col h-full bg-slate-950 border-l border-slate-800">
+      <div className="px-3 py-4 border-b border-slate-800 flex items-center justify-between gap-2 bg-slate-950 text-white">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0">
             <Bot className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold truncate">AI Genie + Live MCP Trace</p>
-            <p className="text-[10px] text-slate-400 truncate">LangGraph → POST /mcp</p>
+            <p className="text-sm font-bold truncate">Twiggy Genie</p>
+            <p className="text-[11px] text-slate-400">Safe AI ordering assistant</p>
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            aria-pressed={trace}
+            onClick={() => setTrace(!trace)}
+            className="rounded-full border border-slate-700 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 cursor-pointer hover:bg-white/5 aria-pressed:border-orange-400/50 aria-pressed:bg-orange-500/10 aria-pressed:text-orange-300"
+          >
+            {trace ? 'Hide Trace' : 'Trace'}
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -275,6 +261,7 @@ export default function ChatSidebar({ onToolMutation, onCloseMobile }) {
           {onCloseMobile && (
             <button
               type="button"
+              aria-label="Close chat"
               onClick={onCloseMobile}
               className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 lg:hidden cursor-pointer"
             >
@@ -285,7 +272,7 @@ export default function ChatSidebar({ onToolMutation, onCloseMobile }) {
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto thin-scroll p-3 space-y-3 bg-slate-50/70">
+      <div className="flex-1 overflow-y-auto thin-scroll p-4 space-y-4">
         {messages.map((m) => (
           <div
             key={m.id}
@@ -294,17 +281,17 @@ export default function ChatSidebar({ onToolMutation, onCloseMobile }) {
             {m.traces?.length > 0 && (
               <div className="w-full space-y-1">
                 {m.traces.map((t) => (
-                  <ToolCallCard key={t.id} item={t} />
+                  <ToolCallCard key={`${t.id}-${trace}`} item={t} trace={trace} />
                 ))}
               </div>
             )}
 
             {(m.content || m.role === 'user') && (
               <div
-                className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 shadow-xs ${
+                className={`wrap-anywhere max-w-[95%] rounded-2xl px-3.5 py-2.5 shadow-xs ${
                   m.role === 'user'
                     ? 'bg-orange-600 text-white text-xs'
-                    : 'bg-white border border-slate-200'
+                    : 'genie-reply bg-slate-900 border border-slate-800'
                 }`}
               >
                 {m.role === 'user' ? (
@@ -315,31 +302,32 @@ export default function ChatSidebar({ onToolMutation, onCloseMobile }) {
               </div>
             )}
 
-            {m.meta && <span className="text-[10px] font-mono text-slate-400 px-1">{m.meta}</span>}
+            {trace && m.meta && <span className="text-[10px] font-mono text-slate-400 px-1">{m.meta}</span>}
           </div>
         ))}
 
-        {sending && statusNote && (
-          <div className="flex items-center gap-1.5 text-[11px] text-orange-700 bg-orange-50 border border-orange-200 rounded-xl px-3 py-1.5">
+        {sending && (
+          <div role="status" className="flex items-center gap-2 text-xs text-orange-200 py-1">
             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-            <span className="truncate">{statusNote}</span>
+            <span>{statusNote}</span>
           </div>
         )}
         <div ref={endRef} />
       </div>
 
       {/* Quick Prompts */}
-      <div className="px-3 pt-2 pb-1 border-t border-slate-200 bg-white flex gap-1.5 overflow-x-auto thin-scroll">
-        {QUICK_PROMPTS.map((q) => (
+      <div className="grid grid-cols-2 gap-1.5 border-t border-slate-800 px-3 pt-3 pb-2">
+        {QUICK_PROMPTS.map(([label, prompt]) => (
           <button
-            key={q}
+            key={label}
+            title={prompt}
             type="button"
             disabled={sending}
-            onClick={() => sendMessage(q)}
-            className="shrink-0 inline-flex items-center gap-1 text-[10px] font-medium bg-slate-100 hover:bg-orange-50 hover:text-orange-700 text-slate-600 px-2.5 py-1 rounded-full transition cursor-pointer"
+            onClick={() => sendMessage(prompt)}
+            className="inline-flex justify-center items-center gap-1 text-[11px] font-medium bg-slate-900 border border-slate-700 hover:border-orange-400 hover:text-orange-300 text-slate-300 px-1.5 py-2 rounded-full transition cursor-pointer"
           >
             <Sparkles className="w-2.5 h-2.5" />
-            {q.length > 28 ? `${q.slice(0, 28)}…` : q}
+            {label}
           </button>
         ))}
       </div>
@@ -350,18 +338,19 @@ export default function ChatSidebar({ onToolMutation, onCloseMobile }) {
           e.preventDefault();
           sendMessage();
         }}
-        className="p-3 bg-white flex gap-2"
+        className="p-3 pt-1 flex gap-2"
       >
         <input
           type="text"
-          placeholder="Ask Genie to search, check menus, or order..."
+          placeholder="Ask Genie for a meal..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
           disabled={sending}
-          className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+          aria-label="Message Genie" className="flex-1 min-w-0 text-white bg-slate-900 rounded-xl border border-slate-700 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
         />
         <button
           type="submit"
+          aria-label="Send message"
           disabled={sending || !input.trim()}
           className="bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white p-2.5 rounded-xl transition cursor-pointer"
         >

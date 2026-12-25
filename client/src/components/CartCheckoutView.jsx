@@ -122,9 +122,9 @@ export default function CartCheckoutView({
   }
 
   return (
-    <div className="grid lg:grid-cols-5 gap-5">
+    <div className="detail-layout grid @min-[50rem]:grid-cols-5 gap-5">
       {/* Cart Items */}
-      <div className="lg:col-span-3 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <div className="@min-[50rem]:col-span-3 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
             <h2 className="font-bold text-slate-900">Your Cart</h2>
@@ -150,7 +150,7 @@ export default function CartCheckoutView({
             return (
               <div
                 key={id}
-                className="flex items-center justify-between gap-3 border border-slate-100 rounded-xl p-3"
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 py-3"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900 truncate">{item.name}</p>
@@ -159,12 +159,12 @@ export default function CartCheckoutView({
                   </p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <div className="inline-flex items-center border border-slate-200 rounded-lg">
+                  <div className="inline-flex items-center border border-orange-200 text-orange-700 bg-orange-50 rounded-xl">
                     <button
                       type="button"
                       disabled={busy}
                       onClick={() => updateQty(id, Number(item.quantity) - 1)}
-                      className="p-1.5 hover:bg-slate-100 cursor-pointer"
+                      className="p-2 hover:bg-orange-100 rounded-xl cursor-pointer"
                     >
                       <Minus className="w-3.5 h-3.5" />
                     </button>
@@ -173,7 +173,7 @@ export default function CartCheckoutView({
                       type="button"
                       disabled={busy}
                       onClick={() => updateQty(id, Number(item.quantity) + 1)}
-                      className="p-1.5 hover:bg-slate-100 cursor-pointer"
+                      className="p-2 hover:bg-orange-100 rounded-xl cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                     </button>
@@ -187,7 +187,7 @@ export default function CartCheckoutView({
           })}
         </div>
 
-        <div className="border-t border-slate-100 pt-3 space-y-1.5 text-xs">
+        <div className="bg-slate-50 p-4 rounded-xl space-y-2 text-sm">
           <div className="flex justify-between text-slate-600">
             <span>Subtotal</span>
             <span>{formatINR(cart.subtotal)}</span>
@@ -196,7 +196,7 @@ export default function CartCheckoutView({
             <span>Delivery Fee</span>
             <span>{cart.deliveryFee === 0 ? 'FREE' : formatINR(cart.deliveryFee)}</span>
           </div>
-          <div className="flex justify-between text-sm font-bold text-slate-900 pt-1">
+          <div className="flex justify-between text-lg font-bold text-slate-900 border-t border-slate-200 pt-3">
             <span>Total</span>
             <span>{formatINR(cart.total)}</span>
           </div>
@@ -204,7 +204,7 @@ export default function CartCheckoutView({
       </div>
 
       {/* Preview & Guardrail Checkout */}
-      <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <div className="@min-[50rem]:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-5 h-5 text-emerald-600" />
           <h3 className="font-bold text-slate-900 text-sm">Guarded Checkout</h3>

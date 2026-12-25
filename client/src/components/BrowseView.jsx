@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Clock,
+  CookingPot,
+  ShieldCheck,
   Flame,
   History,
   Plus,
@@ -12,6 +14,21 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest, formatINR } from '../lib/api.js';
+
+const cuisineArt = {
+  'South Indian': 'dosa', 'North Indian': 'paneer', Chinese: 'noodles',
+  Desserts: 'jamun', Healthy: 'salad', Biryani: 'biryani', Seafood: 'fish', 'Street Food': 'puri',
+};
+
+function FoodCover({ cuisine, name = '' }) {
+  const photo = ['idli', 'dosa', 'biryani', 'jamun', 'noodles', 'salad', 'pani puri']
+    .find((dish) => name.toLowerCase().includes(dish)) || cuisineArt[cuisine];
+  return photo ? (
+    <img className="food-cover" loading="lazy" alt="" src={`/food/${photo === 'pani puri' ? 'puri' : photo}.jpg`} />
+  ) : (
+    <div className="food-cover food-placeholder"><CookingPot size={38} /></div>
+  );
+}
 
 function SpiceDots({ level = 0 }) {
   const n = Math.min(Math.max(Number(level) || 0, 0), 5);
@@ -68,11 +85,11 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
 
   useEffect(() => {
     if (user?.profile?.city) {
-      setFilters((prev) => ({ ...prev, city: user.profile.city }));
+      setFilters((prev) => prev.city === user.profile.city ? prev : { ...prev, city: user.profile.city });
     }
   }, [user?.profile?.city]);
 
-  const fetchResults = useCallback(async () => {
+  const fetchResults = useCallback(async (signal) => {
     setLoading(true);
     try {
       const qs = new URLSearchParams();
@@ -86,39 +103,41 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
       if (viewMode === 'restaurants') {
         qs.set('onlyOpen', String(filters.onlyOpen));
         qs.set('limit', '24');
-        const data = await apiRequest(`/api/restaurants?${qs.toString()}`);
+        const data = await apiRequest(`/api/restaurants?${qs.toString()}`, { signal });
         setRestaurants(data.results || []);
         setTotalMatched(data.totalMatched ?? (data.results?.length || 0));
       } else {
         qs.set('sortBy', filters.sortBy);
         qs.set('limit', '30');
-        const data = await apiRequest(`/api/dishes/search?${qs.toString()}`);
+        const data = await apiRequest(`/api/dishes/search?${qs.toString()}`, { signal });
         setDishes(data.dishes || []);
         setTotalMatched(data.totalMatched ?? (data.dishes?.length || 0));
       }
     } catch (err) {
-      notify('error', `${err.code}: ${err.message}`);
+      if (!signal.aborted) notify('error', `${err.code}: ${err.message}`);
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
   }, [filters, viewMode, notify]);
 
   useEffect(() => {
-    fetchResults();
+    const controller = new AbortController();
+    fetchResults(controller.signal);
+    return () => controller.abort();
   }, [fetchResults]);
 
   const loadMenu = useCallback(
-    async (restaurantId, unsafeFlag) => {
+    async (restaurantId, unsafeFlag, signal) => {
       setMenuLoading(true);
       try {
         const qs = new URLSearchParams();
         if (unsafeFlag) qs.set('includeUnsafe', 'true');
-        const data = await apiRequest(`/api/restaurants/${encodeURIComponent(restaurantId)}/menu?${qs.toString()}`);
+        const data = await apiRequest(`/api/restaurants/${encodeURIComponent(restaurantId)}/menu?${qs.toString()}`, { signal });
         setMenuData(data);
       } catch (err) {
-        notify('error', `${err.code}: ${err.message}`);
+        if (!signal.aborted) notify('error', `${err.code}: ${err.message}`);
       } finally {
-        setMenuLoading(false);
+        if (!signal.aborted) setMenuLoading(false);
       }
     },
     [notify]
@@ -127,13 +146,14 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
   const openMenu = (restaurantId) => {
     setActiveRestId(restaurantId);
     setIncludeUnsafe(false);
-    loadMenu(restaurantId, false);
+    setMenuLoading(true);
   };
 
   useEffect(() => {
-    if (activeRestId) {
-      loadMenu(activeRestId, includeUnsafe);
-    }
+    if (!activeRestId) return;
+    const controller = new AbortController();
+    loadMenu(activeRestId, includeUnsafe, controller.signal);
+    return () => controller.abort();
   }, [activeRestId, includeUnsafe, loadMenu]);
 
   const handleAdd = async (dishId) => {
@@ -148,7 +168,7 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
   const usual = memory?.suggestedUsual;
 
   return (
-    <div className="space-y-5">
+    <div className="@container space-y-5">
       {/* G2 Memory Banner */}
       {memory?.orderCount > 0 && usual && (
         <div className="bg-linear-to-r from-amber-50 to-orange-50 border border-orange-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
@@ -184,12 +204,12 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
       {/* Filter Bar */}
       <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex bg-slate-100 p-1 rounded-xl">
+          <div className="browse-tabs inline-flex bg-slate-100 p-1 rounded-xl">
             <button
               type="button"
               onClick={() => setViewMode('restaurants')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                viewMode === 'restaurants' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                viewMode === 'restaurants' ? 'bg-white text-orange-700 shadow-sm' : 'text-slate-600'
               }`}
             >
               Restaurants
@@ -198,14 +218,14 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
               type="button"
               onClick={() => setViewMode('dishes')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                viewMode === 'dishes' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
+                viewMode === 'dishes' ? 'bg-white text-orange-700 shadow-sm' : 'text-slate-600'
               }`}
             >
               Safe Dish Finder
             </button>
           </div>
-          <span className="text-xs text-slate-500">
-            Showing <strong className="text-slate-800">{totalMatched}</strong> safe match
+          <span className="text-xs text-emerald-800 bg-emerald-50 rounded-xl px-3 py-2">
+            <ShieldCheck className="inline mr-1" size={16} /> Showing <strong className="text-slate-800">{totalMatched}</strong> safe match
             {totalMatched === 1 ? '' : 'es'} for{' '}
             <strong className="text-emerald-700 uppercase">{user?.profile?.diet}</strong>
             {user?.profile?.allergens?.length
@@ -214,7 +234,7 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
           </span>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 @min-[45rem]:grid-cols-6 gap-2.5">
           <div className="col-span-2 relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
@@ -333,9 +353,9 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
 
       {/* Content Grid */}
       {loading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="food-grid">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-40 rounded-2xl bg-slate-200/70 animate-pulse" />
+            <div key={i} className="h-80 rounded-2xl bg-slate-200/70 animate-pulse" />
           ))}
         </div>
       ) : viewMode === 'restaurants' ? (
@@ -344,22 +364,23 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
             No matching restaurants found. Try relaxing price/ETA or unchecking &ldquo;Open only&rdquo;.
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="food-grid">
             {restaurants.map((r) => {
               const isOpen = r.isOpen ?? r.is_open ?? true;
-              const eta = r.etaMinutes ?? r.eta_minutes;
-              const sampleDishes = r.matchingDishes || r.dishes || [];
+              const eta = r.etaMinutes ?? r.eta_minutes ?? r.estimatedEtaMinutes;
+              const sampleDishes = r.matchingDishes || r.sampleSafeDishes || r.dishes || [];
               return (
                 <div
                   key={r.id}
-                  className={`bg-white border rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between ${
+                  className={`food-card bg-white border rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between ${
                     !isOpen ? 'border-slate-200 opacity-75' : 'border-slate-200'
                   }`}
                 >
                   <div>
+                    <FoodCover cuisine={r.cuisine} name={sampleDishes[0]?.name} />
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <div className="flex items-center gap-1.5">
+                        <div className="restaurant-labels flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                             {r.id}
                           </span>
@@ -421,7 +442,7 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
                   <button
                     type="button"
                     onClick={() => openMenu(r.id)}
-                    className="mt-4 w-full inline-flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-orange-600 text-white text-xs font-semibold py-2 rounded-xl transition cursor-pointer"
+                    className="mt-4 w-full inline-flex items-center justify-center gap-1.5 bg-orange-50 hover:bg-orange-600 hover:text-white text-orange-700 text-sm font-semibold py-2.5 rounded-xl transition cursor-pointer"
                   >
                     <Store className="w-3.5 h-3.5" />
                     View Safe Menu
@@ -436,14 +457,15 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
           No safe dishes match these exact filters.
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        <div className="food-grid">
           {dishes.map((d) => (
             <div
               key={d.id}
-              className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between"
+              className="food-card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between gap-2">
+                <FoodCover cuisine={d.cuisine || d.restaurant?.cuisine} name={d.name} />
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                       {d.id}
@@ -454,7 +476,7 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
                 </div>
                 <h4 className="font-semibold text-slate-900 text-sm mt-2">{d.name}</h4>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  {d.restaurantName || d.restaurant_id}
+                  {d.restaurantName || d.restaurant?.name || d.restaurant_id}
                   {d.etaMinutes != null ? ` • ${d.etaMinutes} min ETA` : ''}
                 </p>
               </div>
@@ -478,7 +500,7 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
       {/* Restaurant Menu Modal */}
       {activeRestId && (
         <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
+          <div role="dialog" aria-label="Restaurant menu" className="menu-dialog bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden border border-slate-200">
             <div className="px-6 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
@@ -502,7 +524,7 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
                   setActiveRestId(null);
                   setMenuData(null);
                 }}
-                className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer"
+                aria-label="Close menu" className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -540,7 +562,7 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
 
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-slate-800">
-                      Safe dishes ({menuData.dishes?.length || 0})
+                      {includeUnsafe ? 'All dishes' : 'Safe dishes'} ({menuData.dishes?.length || 0})
                     </span>
                     <label className="inline-flex items-center gap-1.5 text-slate-600 cursor-pointer">
                       <input
@@ -555,7 +577,7 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
 
                   <div className="space-y-2.5">
                     {(menuData.dishes || []).map((d) => {
-                      const blocked = Boolean(d.unsafe || d.blocked || d.isSafe === false);
+                      const blocked = Boolean(d.unsafe || d.blocked || d.isSafe === false || d.safeForUser === false);
                       return (
                         <div
                           key={d.id}
@@ -586,7 +608,7 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
                                 : ' • No listed allergens'}
                             </p>
                           </div>
-                          <div className="flex items-center gap-3 shrink-0">
+                          <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
                             <span className="font-bold text-sm text-slate-900">
                               {formatINR(d.price)}
                             </span>

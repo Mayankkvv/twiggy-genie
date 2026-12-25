@@ -6,7 +6,7 @@ import {
   ShieldCheck,
   ShoppingCart,
   Store,
-  UtensilsCrossed,
+  Sparkles,
 } from 'lucide-react';
 import { apiRequest, getStoredToken, setStoredToken } from './lib/api.js';
 import AuthView from './components/AuthView.jsx';
@@ -101,16 +101,22 @@ export default function App() {
       return;
     }
 
-    apiRequest('/api/auth/me', { token })
+    // A previous session's profile must never restore it after sign-out.
+    const controller = new AbortController();
+    apiRequest('/api/auth/me', { token, signal: controller.signal })
       .then((d) => {
-        setUser(d.user);
+        if (!controller.signal.aborted) setUser(d.user);
       })
       .catch(() => {
+        if (controller.signal.aborted) return;
         setStoredToken('');
         setToken('');
         setUser(null);
       })
-      .finally(() => setBooting(false));
+      .finally(() => {
+        if (!controller.signal.aborted) setBooting(false);
+      });
+    return () => controller.abort();
   }, [token]);
 
   useEffect(() => {
@@ -187,7 +193,7 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-600 text-sm">
+      <div className="min-h-dvh flex items-center justify-center bg-slate-50 text-slate-600 text-sm">
         Loading Twiggy Genie...
       </div>
     );
@@ -207,16 +213,16 @@ export default function App() {
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-slate-50">
       {/* Top Navbar */}
-      <header className="h-14 shrink-0 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-3 z-20">
+      <header className="h-17 shrink-0 bg-white border-b border-slate-200 px-4 md:px-6 flex items-center justify-between gap-3 z-20">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0">
-            <UtensilsCrossed className="w-4 h-4" />
+          <div className="brand-mark">
+            <Sparkles size={20} />
           </div>
           <div className="min-w-0">
-            <h1 className="text-sm font-bold text-slate-900 leading-none">
+            <h1 className="text-lg font-extrabold text-slate-900 leading-none truncate">
               Twiggy <span className="text-orange-600">Genie</span>
             </h1>
-            <p className="text-[10px] text-slate-500 truncate mt-0.5">
+            <p className="text-[11px] text-slate-500 truncate mt-1">
               {user.profile?.city} • <span className="uppercase">{user.profile?.diet}</span>
               {user.profile?.allergens?.length
                 ? ` • No ${user.profile.allergens.join(', ')}`
@@ -226,7 +232,7 @@ export default function App() {
           </div>
         </div>
 
-        <nav className="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+        <nav className="hidden md:flex items-center gap-1 shrink-0">
           {tabs.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -235,8 +241,8 @@ export default function App() {
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer ${
+                  active ? 'bg-orange-50 text-orange-700' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -251,7 +257,7 @@ export default function App() {
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
             onClick={() => setChatOpenMobile(true)}
@@ -267,13 +273,13 @@ export default function App() {
             title="Sign out"
           >
             <LogOut className="w-4 h-4" />
-            <span className="hidden sm:inline">Sign Out</span>
+            <span className="hidden lg:inline">Sign Out</span>
           </button>
         </div>
       </header>
 
       {/* Mobile Nav Tabs */}
-      <nav className="md:hidden shrink-0 bg-white border-b border-slate-200 px-2 py-1.5 flex gap-1 overflow-x-auto">
+      <nav className="md:hidden shrink-0 bg-white border-b border-slate-200 px-1 py-1 grid grid-cols-[1fr_1fr_1fr_1.3fr]">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;
@@ -282,14 +288,15 @@ export default function App() {
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold ${
+              aria-current={active ? 'page' : undefined}
+              className={`relative inline-flex flex-col sm:flex-row justify-center items-center gap-1 py-2 rounded-lg text-[11px] sm:text-xs font-semibold ${
                 active ? 'bg-orange-50 text-orange-700' : 'text-slate-600'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon size={16} />
               {t.label}
               {t.badge > 0 && (
-                <span className="bg-orange-600 text-white text-[10px] px-1.5 rounded-full">
+                <span className="absolute left-[58%] top-0 sm:static bg-orange-600 text-white text-[10px] px-1.5 rounded-full">
                   {t.badge}
                 </span>
               )}
@@ -300,7 +307,7 @@ export default function App() {
 
       {/* Main Split Workspace */}
       <div className="flex-1 flex overflow-hidden">
-        <main className="flex-1 overflow-y-auto thin-scroll p-4 md:p-6">
+        <main className="workspace flex-1 min-w-0 overflow-y-auto thin-scroll p-3 sm:p-5 xl:p-6">
           {tab === 'browse' && (
             <BrowseView
               user={user}
@@ -343,7 +350,7 @@ export default function App() {
         </main>
 
         {/* Desktop AI Chat Sidebar */}
-        <div className="hidden lg:block w-97.5 shrink-0 h-full">
+        <div className="hidden lg:block w-[clamp(320px,28vw,420px)] shrink-0 h-full">
           <ChatSidebar onToolMutation={refreshAll} />
         </div>
       </div>

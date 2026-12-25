@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ShieldCheck, Sparkles, UtensilsCrossed, Zap } from 'lucide-react';
+import { ArrowRight, Radio, ShieldCheck, Sparkles, UtensilsCrossed, Zap } from 'lucide-react';
 import { apiRequest } from '../lib/api.js';
 
 export default function AuthView({ meta, onAuthenticated }) {
@@ -77,52 +77,40 @@ export default function AuthView({ meta, onAuthenticated }) {
   };
 
   return (
-    <div className="min-h-screen bg-linear-to-br from-orange-50 via-white to-amber-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-5xl grid md:grid-cols-2 gap-6 bg-white rounded-3xl shadow-xl border border-orange-100 overflow-hidden">
-        {/* Left Hero */}
-        <div className="bg-slate-950 text-white p-8 md:p-10 flex flex-col justify-between">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/20 text-orange-300 text-xs font-semibold mb-6">
-              <UtensilsCrossed className="w-3.5 h-3.5" />
-              MCP-Powered Food Ordering
-            </div>
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight leading-tight">
-              Twiggy <span className="text-orange-400">Genie</span>
-            </h1>
-            <p className="mt-3 text-slate-300 text-sm leading-relaxed">
-              Browse 120 restaurants &amp; 3,000 dishes with a LangGraph AI assistant wired to a
-              remote Streamable HTTP MCP server. Every diet, allergen, closed-venue, prompt-injection,
-              and address-override guardrail is enforced server-side.
+    <main className="onboarding">
+      <div className="auth-shell">
+        <section className="auth-story">
+          <div className="flex items-center gap-3">
+            <span className="brand-mark"><Sparkles size={24} /></span>
+            <h1 className="text-3xl font-extrabold">Twiggy <span className="text-orange-400">Genie</span></h1>
+          </div>
+          <div className="auth-intro">
+            <p className="flex items-center gap-2 text-orange-300 text-xs font-semibold">
+              <UtensilsCrossed size={15} /> MCP-powered food ordering
+            </p>
+            <h2 className="mt-3 text-4xl font-bold leading-tight">Find food that<br />fits your life.</h2>
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              Explore 3,000 dishes from 120 restaurants with an AI assistant that remembers your preferences.
             </p>
           </div>
-
-          <div className="space-y-3 mt-8">
-            <div className="flex items-start gap-3 bg-white/5 border border-white/10 rounded-xl p-3">
-              <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-              <div className="text-xs text-slate-300">
-                <p className="font-semibold text-white">Zero-Trust Safety Enforcement</p>
-                Allergens, diets, closed restaurants, and delivery addresses are validated in MongoDB services.
-              </div>
-            </div>
-            <div className="flex items-start gap-3 bg-white/5 border border-white/10 rounded-xl p-3">
-              <Sparkles className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-              <div className="text-xs text-slate-300">
-                <p className="font-semibold text-white">Live Tool Trace + Order SSE</p>
-                Watch every MCP call execute in real time and track active orders stage-by-stage.
-              </div>
-            </div>
-            <div className="flex items-start gap-3 bg-white/5 border border-white/10 rounded-xl p-3">
-              <Zap className="w-5 h-5 text-orange-400 shrink-0 mt-0.5" />
-              <div className="text-xs text-slate-300">
-                <p className="font-semibold text-white">Two-Stage High-Value Checkout</p>
-                Orders above ₹2,000 require explicit double confirmation before placement.
-              </div>
-            </div>
+          <div className="space-y-3 hidden lg:block">
+            {[
+              [ShieldCheck, 'text-emerald-300', 'Diet and allergy checks', 'The server checks your dietary rules and blocked allergens before adding items.'],
+              [Radio, 'text-amber-300', 'Live updates', 'Follow each MCP tool call and track your order from the kitchen to your door.'],
+              [Zap, 'text-orange-300', 'Two-step checkout', 'Orders above ₹2,000 need a second confirmation.'],
+            ].map(([Icon, color, title, detail]) => (
+              <article key={title} className="flex gap-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+                <span className={`rounded-xl bg-white/5 p-2.5 self-start ${color}`}><Icon size={20} /></span>
+                <div>
+                  <h3 className="font-bold text-[15px]">{title}</h3>
+                  <p className="text-[13px] leading-5 text-slate-300 mt-1">{detail}</p>
+                </div>
+              </article>
+            ))}
           </div>
-        </div>
+        </section>
 
-        {/* Right Form */}
-        <div className="p-8 md:p-10 flex flex-col justify-center">
+        <section className="auth-panel">
           <div className="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl mb-6">
             {[
               { id: 'demo', label: 'Instant Demo' },
@@ -131,14 +119,15 @@ export default function AuthView({ meta, onAuthenticated }) {
             ].map((tab) => (
               <button
                 key={tab.id}
+                aria-pressed={mode === tab.id}
                 type="button"
                 onClick={() => {
                   setMode(tab.id);
                   setError('');
                 }}
-                className={`py-2 text-xs font-semibold rounded-lg transition cursor-pointer ${
+                className={`py-2.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
                   mode === tab.id
-                    ? 'bg-white text-slate-900 shadow-sm'
+                    ? 'bg-white text-orange-700 shadow-sm'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -147,6 +136,13 @@ export default function AuthView({ meta, onAuthenticated }) {
             ))}
           </div>
 
+          <h2 className="text-2xl font-bold">
+            {mode === 'demo' ? 'Configure safety profile' : mode === 'login' ? 'Welcome back' : 'Create your account'}
+          </h2>
+          <p className="text-sm text-slate-500 mt-1.5 mb-5">
+            {mode === 'login' ? 'Sign in to access your saved profile and orders.' :
+              'Choose your diet, blocked allergens and budget for personalized recommendations.'}
+          </p>
           <form onSubmit={handleSubmit} className="space-y-4">
             {(mode === 'signup' || mode === 'demo') && (
               <div>
@@ -156,7 +152,7 @@ export default function AuthView({ meta, onAuthenticated }) {
                 <input
                   type="text"
                   required={mode === 'signup'}
-                  placeholder="Mayank"
+                  placeholder="Your name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
@@ -268,6 +264,7 @@ export default function AuthView({ meta, onAuthenticated }) {
                       return (
                         <button
                           key={a}
+                          aria-pressed={active}
                           type="button"
                           onClick={() => toggleAllergen(a)}
                           className={`px-2.5 py-1 rounded-full text-xs font-medium border transition cursor-pointer ${
@@ -294,7 +291,7 @@ export default function AuthView({ meta, onAuthenticated }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer shadow-sm"
+              className="inline-flex items-center justify-center gap-2 w-full bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white font-semibold py-3.5 rounded-xl text-sm transition cursor-pointer shadow-sm"
             >
               {loading
                 ? 'Connecting...'
@@ -303,16 +300,17 @@ export default function AuthView({ meta, onAuthenticated }) {
                   : mode === 'login'
                     ? 'Sign In'
                     : 'Create Account'}
+              <ArrowRight size={17} />
             </button>
 
             {mode === 'demo' && (
               <p className="text-[11px] text-slate-500 text-center">
-                Creates an isolated session via <code className="font-mono">POST /api/eval/token</code> — no password needed.
+                No password needed. Your demo session stays separate.
               </p>
             )}
           </form>
-        </div>
+        </section>
       </div>
-    </div>
+    </main>
   );
 }

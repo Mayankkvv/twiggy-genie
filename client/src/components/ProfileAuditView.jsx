@@ -61,7 +61,7 @@ export default function ProfileAuditView({ user, meta, audit, onUserUpdated, onR
   const logs = audit?.logs || [];
 
   return (
-    <div className="grid lg:grid-cols-2 gap-5">
+    <div className="detail-layout grid @min-[50rem]:grid-cols-2 gap-5">
       {/* Profile Form */}
       <form
         onSubmit={handleSave}
@@ -170,7 +170,7 @@ export default function ProfileAuditView({ user, meta, audit, onUserUpdated, onR
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition cursor-pointer"
+          className="w-full inline-flex justify-center items-center gap-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 text-white text-sm font-semibold px-4 py-3 rounded-xl transition cursor-pointer"
         >
           <Save className="w-3.5 h-3.5" />
           {saving ? 'Saving...' : 'Save Safety Profile'}
@@ -178,7 +178,7 @@ export default function ProfileAuditView({ user, meta, audit, onUserUpdated, onR
       </form>
 
       {/* Audit Log */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col max-h-135">
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col max-h-[40rem] wrap-anywhere">
         <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-emerald-600" />
@@ -217,7 +217,7 @@ export default function ProfileAuditView({ user, meta, audit, onUserUpdated, onR
             </p>
           ) : (
             logs.map((log, i) => (
-              <div key={log._id || i} className="py-2.5 text-xs space-y-0.5">
+              <div key={log._id || i} className="py-4 text-xs space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className={`font-mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
@@ -233,7 +233,7 @@ export default function ProfileAuditView({ user, meta, audit, onUserUpdated, onR
                     {log.createdAt ? new Date(log.createdAt).toLocaleTimeString() : ''}
                   </span>
                 </div>
-                <p className="text-slate-600 text-[11px] wrap-break-words">
+                <p className="text-slate-600 text-[13px] leading-5 wrap-break-words">
                   {log.message || JSON.stringify(log.details || log.meta || {})}
                 </p>
               </div>
