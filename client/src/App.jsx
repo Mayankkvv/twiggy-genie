@@ -14,6 +14,7 @@ import CartCheckoutView from './components/CartCheckoutView.jsx';
 import OrdersView from './components/OrdersView.jsx';
 import ProfileAuditView from './components/ProfileAuditView.jsx';
 import GenieAssistant from './components/GenieAssistant.jsx';
+import ThemeToggle from './components/ThemeToggle.jsx';
 
 const FALLBACK_META = {
   cities: ['Bengaluru', 'Mumbai', 'Delhi', 'Chennai', 'Hyderabad', 'Pune'],
@@ -256,6 +257,7 @@ export default function App() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          <ThemeToggle />
           <button
             type="button"
             onClick={handleLogout}

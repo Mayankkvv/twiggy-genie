@@ -60,30 +60,30 @@ export default function ToolCallCard({ item, trace }) {
   const error = item.errorCode?.replaceAll('_', ' ').toLowerCase();
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-700/70 bg-slate-900/70 text-[11px]">
+    <div className="overflow-hidden rounded-xl border border-slate-200/70 bg-white text-[11px]">
       <button
         type="button"
         aria-expanded={open}
         aria-label={item.durationMs == null ? label : `${label} · ${item.durationMs}ms`}
         title={label}
         onClick={() => setOpen(!open)}
-        className="block w-full cursor-pointer px-2 py-2 text-left text-slate-300 hover:bg-white/5"
+        className="block w-full cursor-pointer px-2 py-2 text-left text-slate-600 hover:bg-slate-100"
       >
         <span className="flex items-center gap-1.5 whitespace-nowrap">
           {running ? (
-            <Loader2 aria-label={state} size={14} className="shrink-0 animate-spin text-orange-300" />
+            <Loader2 aria-label={state} size={14} className="shrink-0 animate-spin text-orange-700" />
           ) : failed ? (
-            <ShieldAlert aria-label={state} size={14} className="shrink-0 text-red-300" />
+            <ShieldAlert aria-label={state} size={14} className="shrink-0 text-red-700" />
           ) : (
-            <CheckCircle2 aria-label={state} size={14} className="shrink-0 text-emerald-300" />
+            <CheckCircle2 aria-label={state} size={14} className="shrink-0 text-emerald-700" />
           )}
-          <span className="shrink-0 font-mono text-slate-100">{item.tool}</span>
+          <span className="shrink-0 font-mono text-slate-900">{item.tool}</span>
           {item.errorCode ? (
-            <span className="truncate rounded bg-red-500/15 px-1 text-[10px] text-red-200">{error}</span>
+            <span className="truncate rounded bg-red-500/15 px-1 text-[10px] text-red-700">{error}</span>
           ) : (
             <span className="truncate">· {short}</span>
           )}
-          <span className="ml-auto flex shrink-0 items-center gap-1 text-slate-400">
+          <span className="ml-auto flex shrink-0 items-center gap-1 text-slate-500">
             {item.durationMs != null && <span>{item.durationMs}ms</span>}
             <ChevronDown size={13} className={open ? 'rotate-180' : ''} />
           </span>
@@ -91,22 +91,22 @@ export default function ToolCallCard({ item, trace }) {
         {badges.length > 0 && (
           <span className="mt-1.5 flex flex-wrap gap-1">
             {badges.map((badge) => (
-              <span key={badge} className="rounded bg-amber-400/10 px-1.5 py-0.5 text-amber-200">{badge}</span>
+              <span key={badge} className="rounded bg-amber-400/10 px-1.5 py-0.5 text-amber-800">{badge}</span>
             ))}
           </span>
         )}
       </button>
       {open && (
-        <div className="space-y-2 border-t border-slate-800 bg-black/30 p-3 text-slate-300 wrap-anywhere">
+        <div className="space-y-2 border-t border-slate-200 bg-slate-50 p-3 text-slate-600 wrap-anywhere">
           {detail && <p>{detail}</p>}
           <p>args:</p>
-          <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap text-amber-200 thin-scroll">
+          <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap text-amber-800 thin-scroll">
             {JSON.stringify(item.args ?? {}, null, 2)}
           </pre>
           {item.data !== undefined && (
             <>
               <p>result:</p>
-              <pre className="max-h-52 overflow-y-auto whitespace-pre-wrap text-emerald-200 thin-scroll">
+              <pre className="max-h-52 overflow-y-auto whitespace-pre-wrap text-emerald-700 thin-scroll">
                 {JSON.stringify(item.data, null, 2)}
               </pre>
             </>

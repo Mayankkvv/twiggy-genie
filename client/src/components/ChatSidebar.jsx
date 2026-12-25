@@ -91,10 +91,10 @@ function SafeMarkdown({ text }) {
           return (
             <div key={i} className="space-y-2 py-2">
               {line.rows.map((row, index) => (
-                <dl key={index} className="rounded-xl bg-slate-950/60 p-3 text-xs space-y-1">
+                <dl key={index} className="rounded-xl bg-slate-50 p-3 text-xs space-y-1">
                   {row.map((cell, col) => (
                     <div key={col} className="flex justify-between gap-3">
-                      <dt className="text-slate-400">{renderInline(line.columns[col])}</dt>
+                      <dt className="text-slate-500">{renderInline(line.columns[col])}</dt>
                       <dd className="text-right">{renderInline(cell)}</dd>
                     </div>
                   ))}
@@ -227,15 +227,15 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
   };
 
   return (
-    <aside className="genie flex flex-col h-full bg-slate-950 border-l border-slate-800">
-      <div className="px-3 py-4 border-b border-slate-800 flex items-center justify-between gap-2 bg-slate-950 text-white">
+    <aside className="genie flex flex-col h-full bg-slate-50 border-l border-slate-200">
+      <div className="px-3 py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-white text-slate-900">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-700 flex items-center justify-center shrink-0">
             <Bot className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <p className="text-sm font-bold truncate">Twiggy Genie</p>
-            <p className="text-[11px] text-slate-400">Safe AI ordering assistant</p>
+            <p className="text-[11px] text-slate-500">Safe AI ordering assistant</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -243,7 +243,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
             type="button"
             aria-pressed={trace}
             onClick={() => setTrace(!trace)}
-            className="rounded-full border border-slate-700 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 cursor-pointer hover:bg-white/5 aria-pressed:border-orange-400/50 aria-pressed:bg-orange-500/10 aria-pressed:text-orange-300"
+            className="rounded-full border border-slate-200 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer hover:bg-slate-100 aria-pressed:border-orange-400/50 aria-pressed:bg-orange-500/10 aria-pressed:text-orange-700"
           >
             {trace ? 'Hide Trace' : 'Trace'}
           </button>
@@ -253,7 +253,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
               abortRef.current?.abort();
               setMessages((prev) => prev.slice(0, 1));
             }}
-            className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 cursor-pointer"
+            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 cursor-pointer"
             title="Clear chat"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -262,7 +262,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
             type="button"
             aria-label="Close chat"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 cursor-pointer"
+            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -289,7 +289,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
                 className={`wrap-anywhere max-w-[95%] rounded-2xl px-3.5 py-2.5 shadow-xs ${
                   m.role === 'user'
                     ? 'bg-orange-600 text-white text-xs'
-                    : 'genie-reply bg-slate-900 border border-slate-800'
+                    : 'genie-reply bg-white border border-slate-200'
                 }`}
               >
                 {m.role === 'user' ? (
@@ -300,12 +300,12 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
               </div>
             )}
 
-            {trace && m.meta && <span className="text-[10px] font-mono text-slate-400 px-1">{m.meta}</span>}
+            {trace && m.meta && <span className="text-[10px] font-mono text-slate-500 px-1">{m.meta}</span>}
           </div>
         ))}
 
         {sending && (
-          <div role="status" className="flex items-center gap-2 text-xs text-orange-200 py-1">
+          <div role="status" className="flex items-center gap-2 text-xs text-orange-700 py-1">
             <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
             <span>{statusNote}</span>
           </div>
@@ -314,7 +314,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
       </div>
 
       {/* Quick Prompts */}
-      <div className="genie-prompts thin-scroll grid gap-1.5 border-t border-slate-800 px-3 pt-3 pb-2">
+      <div className="genie-prompts thin-scroll grid gap-1.5 border-t border-slate-200 px-3 pt-3 pb-2">
         {QUICK_PROMPTS.map(([label, prompt]) => (
           <button
             key={label}
@@ -322,7 +322,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
             type="button"
             disabled={sending}
             onClick={() => sendMessage(prompt)}
-            className="inline-flex justify-center items-center gap-1 text-[11px] font-medium bg-slate-900 border border-slate-700 hover:border-orange-400 hover:text-orange-300 text-slate-300 px-1.5 py-2 rounded-full transition cursor-pointer"
+            className="inline-flex justify-center items-center gap-1 text-[11px] font-medium bg-white border border-slate-200 hover:border-orange-400 hover:text-orange-700 text-slate-600 px-1.5 py-2 rounded-full transition cursor-pointer"
           >
             <Sparkles className="w-2.5 h-2.5" />
             {label}
@@ -344,7 +344,7 @@ export default function ChatSidebar({ onToolMutation, onClose }) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           disabled={sending}
-          aria-label="Message Genie" className="flex-1 min-w-0 text-white bg-slate-900 rounded-xl border border-slate-700 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+          aria-label="Message Genie" className="flex-1 min-w-0 text-slate-900 bg-white rounded-xl border border-slate-200 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
         />
         <button
           type="submit"
