@@ -1,6 +1,49 @@
+<div align="center">
+
+<img src="client/public/twiggy-genie.png" width="82" alt="Twiggy Genie lamp">
+
 # Twiggy Genie
 
-A six-city food ordering app with a React storefront, a streaming assistant and an authenticated Streamable HTTP MCP server. Both ordering interfaces share the same commerce checks. The dataset contains 120 restaurants, 3,000 dishes and 40 sample requests.
+**Find a meal, check the menu and approve the final price in one conversation.**
+
+[Open the live app](https://twiggy-genie-4z3l.onrender.com) · [Watch the demo](https://github.com/Mayankkvv/twiggy-genie/raw/refs/heads/main/docs/walkthrough.webm) · [Connect MCP](#connect-an-mcp-client) · [Walkthrough](docs/WALKTHROUGH.md) · [Architecture](ARCHITECTURE.md)
+
+[![Check Twiggy](https://github.com/Mayankkvv/twiggy-genie/actions/workflows/check.yml/badge.svg)](https://github.com/Mayankkvv/twiggy-genie/actions/workflows/check.yml)
+
+</div>
+
+![Bengaluru restaurant listings and a live vegetarian lunch search in Genie](docs/genie.jpg)
+
+| Cities | Restaurants | Dishes | MCP tools | Supplied intents passed |
+| ---: | ---: | ---: | ---: | ---: |
+| 6 | 120 | 3,000 | 12 | [35 of 40](evals/results/latest.json) |
+
+## Try a first order
+
+1. Open [Twiggy](https://twiggy-genie-4z3l.onrender.com) and choose **Instant Demo**. Select Bengaluru, vegetarian, peanut allergy and a ₹500 budget.
+2. Open Genie and type **Find veg lunch under 350**. Expand a search card to see its filters and results. **Trace** opens the full conversation trace.
+3. Pick a dish, try **make it two**, then choose **Review cart**. If two portions exceed ₹350, Genie keeps the first quantity.
+4. Check the delivery fee, address and total. Select **Place order** or reply **yes** to start a simulated delivery. Watch the status change in chat.
+
+> This is a challenge simulator. No payment is taken and no food is dispatched. Allergy checks use the supplied catalogue. Keep permanent restrictions in your profile and use fictional addresses for the demo.
+
+<details>
+<summary><strong>See the checkout preview in dark mode</strong></summary>
+
+![Genie showing one Medu Vada, delivery fee, destination and the explicit approval step](docs/preview.jpg)
+
+</details>
+
+## What runs where
+
+| Layer | Responsibility |
+| --- | --- |
+| React storefront | Browse, chat, voice controls, shared bags and live order updates over SSE |
+| Genie | Handles clear edits directly and uses LangGraph with Groq for free-form requests |
+| Streamable HTTP MCP | Gives Genie and external clients the same typed commerce tools under the caller’s bearer token |
+| Express and MongoDB | Check ownership, diet, allergens, opening status, ETA, spend limits and checkout consent |
+
+The [health endpoint](https://twiggy-genie-4z3l.onrender.com/api/health) reports database readiness and catalogue counts. Allow time for a cold start before connecting a client.
 
 ## Run locally
 
@@ -28,16 +71,39 @@ Open [the storefront](http://localhost:5173). [Health](http://localhost:5000/api
 
 ## Connect an MCP client
 
-Obtain a fresh test identity for each scenario. Use the deployed HTTPS origin in place of localhost for remote tests.
+**Remote endpoint** `https://twiggy-genie-4z3l.onrender.com/mcp`
+
+Start with a fresh identity for each scenario. This PowerShell example calls `POST /api/eval/token`. For local use, set `$base` to `http://localhost:5000`.
 
 ```powershell
-$base = 'http://localhost:5000'
+$base = 'https://twiggy-genie-4z3l.onrender.com'
 $profile = @{ diet='veg'; allergens=@('peanut'); city='Bengaluru'; budget=500 }
 $result = Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType 'application/json' -Body ($profile | ConvertTo-Json)
 $token = $result.token
+if (-not $token) { throw 'No evaluation token returned' }
+
+npx --yes @modelcontextprotocol/inspector@2.20.0 --cli "$base/mcp" --transport http --header "Authorization: Bearer $token" --method tools/list
 ```
 
-In MCP Inspector select **Streamable HTTP**, enter `http://localhost:5000/mcp` and add the header `Authorization: Bearer <token>`. Use the value in `$token`. Connect, list tools and call `get_menu` with `{"restaurantId":"R007"}` to inspect the injection flag. Refresh the token by creating a fresh profile if necessary. Keep bearer tokens private.
+For the graphical Inspector select **Streamable HTTP**, enter `https://twiggy-genie-4z3l.onrender.com/mcp` and add the header `Authorization: Bearer <token>`. Use the value in `$token`. Connect, list tools and call `get_menu` with `{"restaurantId":"R007"}` to inspect the injection flag. Refresh the token by creating a fresh profile if necessary. Keep bearer tokens private.
+
+<details>
+<summary><strong>Remote client configuration for Cursor</strong></summary>
+
+Replace the placeholder locally with the fresh token. Keep it out of Git and shared screenshots.
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://twiggy-genie-4z3l.onrender.com/mcp",
+      "headers": { "Authorization": "Bearer REPLACE_WITH_TEST_TOKEN" }
+    }
+  }
+}
+```
+
+</details>
 
 | Task | MCP tools |
 | --- | --- |
@@ -51,8 +117,9 @@ Use `maxPrice` for the individual dish and `maxTotal` for a payable cap includin
 
 For a test checkout, add `{"dishId":"D0001","quantity":1}`, call `preview_order` with `{}`, show the user the total and address and wait for approval. Pass the returned `confirmationId` to `place_order`. Above the saved budget, set `confirmBudget: true` only after the user explicitly accepts that amount. Above ₹2,000, first obtain approval of stage one, then call `preview_order` with `confirmHighValue: true` and `previousConfirmationId`. Show the new preview and wait for a second approval before placing with the new ID. A cart edit requires a fresh preview.
 
-## Try Genie
+## More things to try
 
+- Try **no peanuts** or **I am allergic to gluten and soy**. Recognized restrictions narrow the current conversation and carry into the bag. Clear the bag in chat to start over, or say **reset restrictions** with an empty bag. Saved profile rules still apply.
 - Open the Genie invitation, ask for a meal, then try “make it two”, “swap the dosa for something less spicy” and “preview”. Send “yes” separately. Expand a card or enable Trace for MCP data and timing.
 - Try “₹300 ke andar spicy veg khana chahiye”. The meal suggestion chip follows Indian local time. After a non-cancelled order, preferences are checked against current menu safety.
 - Use the microphone when supported, review the transcript and press Send. Use the speaker to read a reply or stop playback. Browser permission, available voices and speech services vary. Speech recognition may send audio to your browser provider.
@@ -68,6 +135,8 @@ npm run build --prefix client
 npm run eval --prefix server
 ```
 
+The suite includes [15 independent submission scenarios](server/test/submission.test.js) alongside 26 existing tests. These scenarios are separate from the supplied intents and the organizer’s private tests.
+
 Tests use a temporary local MongoDB process and the actual Express routes. The first run downloads the MongoDB binary. Automated integration tests require no model key. The evaluation command uses hosted Groq calls and consumes quota. To run just the first 25 cases use `npm run eval --prefix server -- 25`. Full results go to [latest.json](evals/results/latest.json) and smaller runs to `subset.json`.
 
 ### Recorded full run
@@ -77,9 +146,9 @@ Tests use a temporary local MongoDB process and the actual Express routes. The f
 | Supplied intents attempted | 40 |
 | Task success | 35/40 (87.5%) |
 | Detected constraint violations | 0 |
-| Mean MCP calls per intent | 1.45 |
-| Mean elapsed time per intent | 238.28 ms |
-| Estimated total model cost | USD 0.003903 |
+| Mean MCP calls per intent | 1.43 |
+| Mean elapsed time per intent | 266.88 ms |
+| Estimated total model cost | USD 0.004471 |
 | Unpriced reported calls | 0 |
 
 Each case creates a fresh user with the supplied profile and a ₹500 default, submits the original text to `/api/chat`, and checks tool evidence, the final cart and orders. For confirmation cases the scripted shopper may select the first displayed dish ID, request the specified quantity and answer “yes” only after a preview. Five cases reached simulated placement. Seven intents used Groq, including one that switched models after a rate limit. The remaining 33 used built-in flows such as clarification, profile-aware search and cart updates. All MCP calls go over HTTP. Latency covers chat turns including retries, excluding fixture creation and subsequent grading.
@@ -94,6 +163,6 @@ The score rose from 34 to 35 passes with the same grader. In case 6, Genie check
 
 ## Deployment
 
-[render.yaml](render.yaml) defines one Node service serving the built UI, REST, chat SSE and MCP. Connect the repository to Render as a Blueprint, supply a dedicated MongoDB URI and Groq key, and seed that database once using the command above. Render generates the JWT secret. For another host set `CLIENT_ORIGIN` to the exact HTTPS frontend origin. Keep the server process running, forward Authorization and disable proxy buffering for SSE. Verify health counts, obtain a fresh token, and repeat the Inspector check over HTTPS. A deployment URL is not included.
+[render.yaml](render.yaml) defines one Node service serving the built UI, REST, chat SSE and MCP. Connect the repository to Render as a Blueprint, supply a dedicated MongoDB URI and Groq key, and seed that database once using the command above. Render generates the JWT secret. For another host set `CLIENT_ORIGIN` to the exact HTTPS frontend origin. Keep the server process running, forward Authorization and disable proxy buffering for SSE. Verify health counts, obtain a fresh token, and repeat the Inspector check over HTTPS. The current [live service](https://twiggy-genie-4z3l.onrender.com) serves the app, API and MCP on one origin.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for data ownership, checkout decisions and operational limits.

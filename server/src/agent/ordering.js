@@ -1,3 +1,5 @@
+import Cart from '../models/Cart.js';
+import { requestedRestrictions, withBagRules } from '../services/restrictions.js';
 import Conversation from '../models/Conversation.js';
 import { discover } from './discovery.js';
 import { tighterLimit } from '../services/guardrails.js';
@@ -30,12 +32,32 @@ function formatPreview(p) {
   ].filter(Boolean).join('\n');
 }
 
-export async function createOrderingTurn({ user, conversationId = 'default', message, memory, tools, trace }) {
+export async function beginTurn(user, conversationId = 'default', message) {
   const key = { userId: user._id, conversationId };
   // Consume the preceding turn's prompt atomically. History from a client cannot grant consent.
   const prior = await Conversation.findOneAndUpdate(
     { ...key, expiresAt: { $gt: new Date() } }, { $unset: { pending: 1, suggestion: 1 } }, { returnDocument: 'before' }
   ).lean();
+  const requested = requestedRestrictions(message);
+  // Expired records can remain until MongoDB's next TTL sweep.
+  if (!prior) await Conversation.deleteOne({ ...key, expiresAt:{ $lte:new Date() } });
+  const rules = [...new Set([...(prior?.orderRules || []), ...requested])];
+  if (requested.length) {
+    // Keep new exclusions even if the model or its network request fails.
+    await Conversation.updateOne(key, {
+      $addToSet: { orderRules:{ $each:requested } },
+      $set: { expiresAt:new Date(Date.now() + 86400000) },
+    }, { upsert:true });
+  }
+  if (rules.length) {
+    // Invalidate an existing checkout if the customer adds a restriction.
+    await Cart.updateOne({ userId:user._id, 'items.0':{ $exists:true }, orderRules:{ $not:{ $all:rules } } },
+      { $addToSet:{ orderRules:{ $each:rules } }, $set:{ checkoutId:null } });
+  }
+  return { prior, key, customer:await withBagRules(user, rules) };
+}
+
+export function createOrderingTurn({ user, prior, key, message, memory, tools, trace }) {
   const text = message.trim().replace(/[!?.]+$/, '').trim();
   // A new search may change the conversational limit. Existing carts keep their own stricter cap.
   const maxTotal = requestedLimit(text) ?? prior?.maxTotal ?? null;
@@ -65,6 +87,18 @@ export async function createOrderingTurn({ user, conversationId = 'default', mes
   }
 
   async function direct() {
+    if (/^(?:reset|clear) (?:temporary |chat )?(?:restrictions|preferences)$/i.test(text)) {
+      const { cart } = await call('view_cart');
+      if (!cart || cart.itemCount) return 'Please clear your bag first so its restrictions stay in effect.';
+      await Conversation.updateOne(key, { $set:{ orderRules:[] } });
+      return 'Temporary restrictions cleared. Your saved profile still applies.';
+    }
+    if (requestedRestrictions(text).length && /^(?:no |avoid |without |i(?: am|'m) allergic to |allergies: |bina )/i.test(text)
+        && !/\b(?:add|order|find|show|want|need|suggest|recommend|under|chahiye)\b/i.test(text)) {
+      const exclusions = user.profile.allergens.join(', ').replaceAll('_', ' ');
+      return 'For this order I’ll use ' + user.profile.diet + ' options' +
+        (exclusions ? ' and avoid ' + exclusions : '') + '. What would you like to eat?';
+    }
     if (approval.test(text) && !message.includes('?')) {
       // A suggestion can authorize only a menu lookup or an add followed by a fresh review.
       const offer = prior?.suggestion;
@@ -150,6 +184,7 @@ export async function createOrderingTurn({ user, conversationId = 'default', mes
     const preview = last?.data?.preview;
     const reset = last?.ok && (last.tool === 'place_order' || last.data.cart?.itemCount === 0 && last.tool !== 'view_cart');
     const state = { maxTotal: reset ? null : maxTotal, expiresAt: new Date(Date.now() + 86400000) };
+    if (reset) state.orderRules = [];
     if (suggestion) state.suggestion = suggestion;
     if (preview) {
       const { confirmationId, expiresAt, stage, requiresSecondConfirmation, exceedsBudget } = preview;

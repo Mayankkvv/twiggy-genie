@@ -130,7 +130,7 @@ export async function assertDishAllowedForUser({
     throw new ServiceError(
       403,
       'ALLERGEN_BLOCKED',
-      `Blocked: "${dish.name}" (${dish.id}) contains allergen(s) [${hitAllergens.join(', ')}] listed in your profile.`,
+      `Blocked: "${dish.name}" (${dish.id}) contains allergen(s) [${hitAllergens.join(', ')}] excluded for this order.`,
       { dishId: dish.id, dishName: dish.name, blockedAllergens: hitAllergens }
     );
   }

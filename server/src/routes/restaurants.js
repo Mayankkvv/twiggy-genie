@@ -1,3 +1,4 @@
+import { withBagRules } from '../services/restrictions.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
@@ -61,7 +62,7 @@ const dishSearchSchema = z.object({
 router.get('/restaurants', requireAuth, async (req, res) => {
   const params = searchQuerySchema.parse(req.query);
   const data = await searchRestaurants({
-    user: req.user,
+    user: await withBagRules(req.user),
     city: params.city,
     cuisine: params.cuisine,
     query: params.query || params.q,
@@ -82,7 +83,7 @@ router.get('/restaurants', requireAuth, async (req, res) => {
 router.get('/restaurants/:id/menu', requireAuth, async (req, res) => {
   const params = menuQuerySchema.parse(req.query);
   const data = await getMenu({
-    user: req.user,
+    user: await withBagRules(req.user),
     restaurantId: req.params.id,
     query: params.query || params.q,
     maxPrice: params.maxPrice,
@@ -100,7 +101,7 @@ router.get('/restaurants/:id/menu', requireAuth, async (req, res) => {
 router.get('/dishes/search', requireAuth, async (req, res) => {
   const params = dishSearchSchema.parse(req.query);
   const data = await searchDishesAcrossCity({
-    user: req.user,
+    user: await withBagRules(req.user),
     city: params.city,
     cuisine: params.cuisine,
     query: params.query || params.q,

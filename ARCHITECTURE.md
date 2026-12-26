@@ -31,6 +31,12 @@ The stateless SDK transport handles each authenticated MCP request separately. T
 
 ## Commerce and checkout
 
+Genie extracts explicit temporary restrictions from the current message in [restrictions.js](server/src/services/restrictions.js). It combines supported diets by taking the stricter diet and combines allergens by union. The internal MCP client sends only these extra labels in `X-Twiggy-Exclusions`. The server recognizes a fixed vocabulary and always starts from the authenticated profile. The header is optional for external clients. It cannot remove a saved rule or grant access to another account.
+
+The conversation keeps these exclusions for up to 24 hours of inactivity. New restrictions invalidate an existing bag preview. Once attached to a bag they apply across sessions, group contributions, menu requests, edits and checkout until the bag is emptied. The saved profile is unchanged. Clearing the bag in chat also resets the conversation rules. With an empty bag, **reset restrictions** clears them directly. A new chat starts fresh unless the shared bag already has rules.
+
+Parsing covers common English and Hinglish expressions for the catalogue’s seven allergens. Unsupported ingredients, cross-contact and arbitrary paraphrases cannot be verified from the dataset. A vegan request narrows the search to vegetarian food without recorded dairy or egg, which cannot certify vegan ingredients.
+
 ETA adds dish preparation time to estimated travel. Travel uses great-circle distance adjusted by 1.2 for roads, a 25 km/h speed, two minutes for handoff and a three-minute minimum. The cart uses the longest preparation time. Delivery costs ₹20 below ₹500 and is free otherwise.
 
 The services check open status, diet and allergens before adding dishes and repeat validation against live catalogue data for checkout. Restaurant descriptions pass through a directive filter and remain untrusted data. The filter logs suspicious text. Genie removes even unflagged restaurant descriptions from model input while preserving the MCP trace. Pattern matching cannot recognize every possible injection. Server checks enforce commerce restrictions even when a tool request comes from an external client.

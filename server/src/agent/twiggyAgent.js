@@ -1,4 +1,4 @@
-import { createOrderingTurn } from './ordering.js';
+import { beginTurn, createOrderingTurn } from './ordering.js';
 import { ChatGroq } from '@langchain/groq';
 import {
   AIMessage,
@@ -254,6 +254,8 @@ export async function runTwiggyAgent({
   const startedAt = Date.now();
   const cfg = getAgentConfig();
   const modelPool = getModelPool();
+  const { prior, key, customer } = await beginTurn(user, conversationId, message);
+  user = customer;
   const memory = await getUserOrderMemory({ user });
   let lastUsedModel = 'Genie';
   const usage = [];
@@ -267,10 +269,10 @@ export async function runTwiggyAgent({
     memoryCount: memory?.orderCount || 0,
   });
 
-  const { tools, trace, close } = await connectUserMcpTools(authToken, { onEvent });
+  const { tools, trace, close } = await connectUserMcpTools(authToken, { onEvent, orderRules:user.orderRules });
 
   try {
-    const turn = await createOrderingTurn({ user, conversationId, message, memory, tools, trace });
+    const turn = createOrderingTurn({ user, prior, key, message, memory, tools, trace });
     async function runModel() {
       if (!apiKey) {
         throw new ServiceError(

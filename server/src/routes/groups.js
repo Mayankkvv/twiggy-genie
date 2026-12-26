@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
+import { restrictUser } from '../services/restrictions.js';
 import Cart from '../models/Cart.js';
 import User from '../models/User.js';
 import { getMenu } from '../services/restaurants.js';
@@ -35,7 +36,8 @@ async function sharedMenu(req) {
   const groupDigest = digest(invite.parse(req.body?.key));
   const cart = await Cart.findOne({ groupDigest, groupExpiresAt:{ $gt:new Date() } }).lean();
   if (!cart) throw inactive();
-  const owner = await User.findById(cart.userId);
+  const account = await User.findById(cart.userId).lean();
+  const owner = account && restrictUser(account, cart.orderRules);
   if (!owner || owner.profile.city !== req.user.profile.city) throw inactive();
   const [host, guest] = await Promise.all([owner, req.user].map(user =>
     getMenu({ user, restaurantId:cart.restaurantId })));

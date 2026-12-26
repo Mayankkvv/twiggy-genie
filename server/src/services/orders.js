@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { restrictUser } from './restrictions.js';
 import Cart from '../models/Cart.js';
 import Dish from '../models/Dish.js';
 import Restaurant from '../models/Restaurant.js';
@@ -39,6 +40,7 @@ async function revalidateCartSnapshot(user, source) {
     throw new ServiceError(400, 'CART_EMPTY', 'Your cart is empty. Add items first.');
   }
 
+  user = restrictUser(user, cart.orderRules);
   const restaurant = await Restaurant.findOne({ id: cart.restaurantId }).lean();
   await assertRestaurantOpen(restaurant, { userId: user._id, source });
 
@@ -431,7 +433,7 @@ export async function placeOrder({ user, confirmationId, confirmBudget = false, 
   // Clear user cart now that order exists
   await Cart.findOneAndUpdate(
     { _id: claimedCart._id, checkoutId: null, updatedAt: claimedCart.updatedAt },
-    { $set: { restaurantId: null, restaurantName: null, items: [], maxTotal: null } },
+    { $set: { restaurantId: null, restaurantName: null, items: [], orderRules: [], maxTotal: null } },
     { returnDocument: 'after' }
   );
 

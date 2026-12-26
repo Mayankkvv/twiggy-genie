@@ -27,7 +27,7 @@ export default function App() {
   const [meta, setMeta] = useState(FALLBACK_META);
   const [token, setToken] = useState(() => getStoredToken());
   const [user, setUser] = useState(null);
-  const [booting, setBooting] = useState(true);
+  const [booting, setBooting] = useState(Boolean(token));
 
   const [tab, setTab] = useState('browse'); // browse | cart | orders | profile
 
@@ -106,17 +106,16 @@ export default function App() {
   }, [refreshCart, refreshOrders, refreshMemory, refreshAudit]);
 
   useEffect(() => {
-    if (!token) {
-      setUser(null);
-      setBooting(false);
-      return;
-    }
+    if (!token) return;
 
     // A previous session's profile must never restore it after sign-out.
     const controller = new AbortController();
     apiRequest('/api/auth/me', { token, signal: controller.signal })
       .then((d) => {
-        if (!controller.signal.aborted) setUser(d.user);
+        if (!controller.signal.aborted) {
+          setUser(d.user);
+          refreshAll();
+        }
       })
       .catch(() => {
         if (controller.signal.aborted) return;
@@ -128,13 +127,7 @@ export default function App() {
         if (!controller.signal.aborted) setBooting(false);
       });
     return () => controller.abort();
-  }, [token]);
-
-  useEffect(() => {
-    if (user) {
-      refreshAll();
-    }
-  }, [user, refreshAll]);
+  }, [token, refreshAll]);
 
   const handleAuthenticated = (newToken, newUser) => {
     setStoredToken(newToken);
@@ -313,6 +306,7 @@ export default function App() {
           {invite && <GuestMenu key={invite} invite={invite} notify={notify} leave={() => { location.hash = ''; }} />}
           {tab === 'browse' && (
             <BrowseView
+              key={user.profile.city}
               user={user}
               meta={meta}
               memory={memory}
@@ -334,6 +328,7 @@ export default function App() {
           )}
           {tab === 'orders' && (
             <OrdersView
+              key={selectedOrderId}
               orders={orders}
               selectedOrderId={selectedOrderId}
               onSelectOrder={setSelectedOrderId}
@@ -343,10 +338,11 @@ export default function App() {
           )}
           {tab === 'profile' && (
             <ProfileAuditView
+              key={JSON.stringify([user.name, user.profile])}
               user={user}
               meta={meta}
               audit={audit}
-              onUserUpdated={setUser}
+              onUserUpdated={(updated) => { setUser(updated); refreshAll(); }}
               onRefreshAudit={refreshAudit}
               notify={notify}
             />

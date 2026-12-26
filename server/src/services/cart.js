@@ -1,3 +1,4 @@
+import { restrictUser } from './restrictions.js';
 import Cart from '../models/Cart.js';
 import Dish from '../models/Dish.js';
 import Restaurant from '../models/Restaurant.js';
@@ -148,9 +149,9 @@ export async function addToCart({
 
   const restaurant = await Restaurant.findOne({ id: dish.restaurant_id }).lean();
   await assertRestaurantOpen(restaurant, { userId: user._id, source });
-  await assertDishAllowedForUser({ dish, user, source, action: 'add_to_cart' });
-
   let cart = await Cart.findOne({ userId: user._id });
+  user = restrictUser(user, cart?.orderRules);
+  await assertDishAllowedForUser({ dish, user, source, action: 'add_to_cart' });
   // Change the in-memory copy only. A failed swap must leave the saved cart intact.
   let previous;
   if (replaceDishId) {
@@ -224,6 +225,7 @@ export async function addToCart({
     });
   }
 
+  if (user.orderRules?.length) cart.orderRules.addToSet(...user.orderRules);
   await saveCart(cart, maxTotal, sharedCart);
   return formatCartResponse(cart.toObject(), user, restaurant);
 }
@@ -260,6 +262,7 @@ export async function updateCartItem({ user, dishId, quantity, maxTotal, source 
   const dish = await Dish.findOne({ id: normalizedDishId }).lean();
   const restaurant = await Restaurant.findOne({ id: cart.restaurantId }).lean();
   await assertRestaurantOpen(restaurant, { userId: user._id, source });
+  user = restrictUser(user, cart.orderRules);
   await assertDishAllowedForUser({ dish, user, source, action: 'update_cart_item' });
 
   item.quantity = qty;
@@ -281,6 +284,7 @@ export async function removeFromCart({ user, dishId }) {
     cart.restaurantId = null;
     cart.restaurantName = null;
     cart.maxTotal = null;
+    cart.orderRules = [];
     cart.groupDigest = undefined;
     cart.groupExpiresAt = undefined;
   }
@@ -293,7 +297,7 @@ export async function removeFromCart({ user, dishId }) {
 export async function clearCart({ user }) {
   await Cart.findOneAndUpdate(
     { userId: user._id },
-    { $set: { restaurantId: null, restaurantName: null, items: [], maxTotal: null, checkoutId: null },
+    { $set: { restaurantId: null, restaurantName: null, items: [], orderRules: [], maxTotal: null, checkoutId: null },
       $unset: { groupDigest:1, groupExpiresAt:1 } },
     { returnDocument: 'after' }
   );

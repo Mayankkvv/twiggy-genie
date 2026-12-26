@@ -13,7 +13,7 @@ export default function OrdersView({
   notify,
 }) {
   const [liveOrder, setLiveOrder] = useState(null);
-  const [streamState, setStreamState] = useState('idle'); // idle | live | ended | error
+  const [streamState, setStreamState] = useState(selectedOrderId ? 'live' : 'idle'); // idle | live | ended | error
   const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
@@ -23,14 +23,9 @@ export default function OrdersView({
   }, [orders, selectedOrderId, onSelectOrder]);
 
   useEffect(() => {
-    if (!selectedOrderId) {
-      setLiveOrder(null);
-      setStreamState('idle');
-      return;
-    }
+    if (!selectedOrderId) return;
 
     const controller = new AbortController();
-    setStreamState('live');
 
     streamOrder({
       orderId: selectedOrderId,

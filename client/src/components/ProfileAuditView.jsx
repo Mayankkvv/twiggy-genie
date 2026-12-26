@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { RefreshCw, Save, ShieldCheck } from 'lucide-react';
 import { apiRequest } from '../lib/api.js';
 
@@ -12,17 +12,6 @@ export default function ProfileAuditView({ user, meta, audit, onUserUpdated, onR
     budget: user?.profile?.budget ?? 500,
   });
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    setForm({
-      name: user?.name || '',
-      city: user?.profile?.city || 'Bengaluru',
-      address: user?.profile?.address || '',
-      diet: user?.profile?.diet || 'veg',
-      allergens: user?.profile?.allergens || [],
-      budget: user?.profile?.budget ?? 500,
-    });
-  }, [user]);
 
   const toggleAllergen = (a) => {
     setForm((prev) => ({

@@ -177,11 +177,12 @@ function resolveMcpUrl() {
   return new URL(`http://127.0.0.1:${port}/mcp`);
 }
 
-export async function connectUserMcpTools(authToken, { onEvent = null } = {}) {
+export async function connectUserMcpTools(authToken, { onEvent = null, orderRules = [] } = {}) {
   const mcpUrl = resolveMcpUrl();
   const transport = new StreamableHTTPClientTransport(mcpUrl, {
     requestInit: {
       headers: {
+        ...(orderRules.length ? { 'X-Twiggy-Exclusions':orderRules.join(',') } : {}),
         Authorization: `Bearer ${authToken}`,
       },
     },

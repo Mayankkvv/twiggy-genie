@@ -1,3 +1,4 @@
+import { withBagRules } from '../services/restrictions.js';
 import { Router } from 'express';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { authenticateBearerToken, extractBearerToken } from '../middleware/auth.js';
@@ -19,7 +20,8 @@ router.use(async (req, res, next) => {
         id: req.body?.id ?? null,
       });
     }
-    req.user = await authenticateBearerToken(token);
+    const account = await authenticateBearerToken(token);
+    req.user = await withBagRules(account, req.get('X-Twiggy-Exclusions')?.split(','));
     req.authToken = token;
     next();
   } catch (err) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Clock,
@@ -91,7 +91,8 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
   const [restaurants, setRestaurants] = useState([]);
   const [dishes, setDishes] = useState([]);
   const [totalMatched, setTotalMatched] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [completedSearch, setCompletedSearch] = useState(null);
+  const loading = completedSearch?.filters !== filters || completedSearch?.mode !== viewMode;
 
   // Menu drawer state
   const [activeRestId, setActiveRestId] = useState(null);
@@ -101,67 +102,36 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
   const [addingDishId, setAddingDishId] = useState(null);
 
   useEffect(() => {
-    if (user?.profile?.city) {
-      setFilters((prev) => prev.city === user.profile.city ? prev : { ...prev, city: user.profile.city });
-    }
-  }, [user?.profile?.city]);
-
-  const fetchResults = useCallback(async (signal) => {
-    setLoading(true);
-    try {
-      const qs = new URLSearchParams();
-      if (filters.city) qs.set('city', filters.city);
-      if (filters.cuisine) qs.set('cuisine', filters.cuisine);
-      if (filters.q.trim()) qs.set('q', filters.q.trim());
-      if (filters.maxPrice) qs.set('maxPrice', filters.maxPrice);
-      if (filters.maxEtaMinutes) qs.set('maxEtaMinutes', filters.maxEtaMinutes);
-      if (filters.minSpice !== '') qs.set('minSpice', filters.minSpice);
-
-      if (viewMode === 'restaurants') {
-        qs.set('onlyOpen', String(filters.onlyOpen));
-        qs.set('limit', '24');
-        const data = await apiRequest(`/api/restaurants?${qs.toString()}`, { signal });
-        setRestaurants(data.results || []);
-        setTotalMatched(data.totalMatched ?? (data.results?.length || 0));
-      } else {
-        qs.set('sortBy', filters.sortBy);
-        qs.set('limit', '30');
-        const data = await apiRequest(`/api/dishes/search?${qs.toString()}`, { signal });
-        setDishes(data.dishes || []);
-        setTotalMatched(data.totalMatched ?? (data.dishes?.length || 0));
-      }
-    } catch (err) {
-      if (!signal.aborted) notify('error', `${err.code}: ${err.message}`);
-    } finally {
-      if (!signal.aborted) setLoading(false);
-    }
-  }, [filters, viewMode, notify]);
-
-  useEffect(() => {
     const controller = new AbortController();
-    fetchResults(controller.signal);
+    const { signal } = controller;
+    const restaurantsMode = viewMode === 'restaurants';
+    const qs = new URLSearchParams();
+    if (filters.city) qs.set('city', filters.city);
+    if (filters.cuisine) qs.set('cuisine', filters.cuisine);
+    if (filters.q.trim()) qs.set('q', filters.q.trim());
+    if (filters.maxPrice) qs.set('maxPrice', filters.maxPrice);
+    if (filters.maxEtaMinutes) qs.set('maxEtaMinutes', filters.maxEtaMinutes);
+    if (filters.minSpice !== '') qs.set('minSpice', filters.minSpice);
+    if (restaurantsMode) qs.set('onlyOpen', String(filters.onlyOpen));
+    else qs.set('sortBy', filters.sortBy);
+    qs.set('limit', restaurantsMode ? '24' : '30');
+    const path = restaurantsMode ? 'restaurants' : 'dishes/search';
+    apiRequest(`/api/${path}?${qs}`, { signal })
+      .then(data => {
+        if (signal.aborted) return;
+        const items = (restaurantsMode ? data.results : data.dishes) || [];
+        if (restaurantsMode) setRestaurants(items);
+        else setDishes(items);
+        setTotalMatched(data.totalMatched ?? items.length);
+      })
+      .catch(err => { if (!signal.aborted) notify('error', `${err.code}: ${err.message}`); })
+      .finally(() => { if (!signal.aborted) setCompletedSearch({ filters, mode:viewMode }); });
     return () => controller.abort();
-  }, [fetchResults]);
-
-  const loadMenu = useCallback(
-    async (restaurantId, unsafeFlag, signal) => {
-      setMenuLoading(true);
-      try {
-        const qs = new URLSearchParams();
-        if (unsafeFlag) qs.set('includeUnsafe', 'true');
-        const data = await apiRequest(`/api/restaurants/${encodeURIComponent(restaurantId)}/menu?${qs.toString()}`, { signal });
-        setMenuData(data);
-      } catch (err) {
-        if (!signal.aborted) notify('error', `${err.code}: ${err.message}`);
-      } finally {
-        if (!signal.aborted) setMenuLoading(false);
-      }
-    },
-    [notify]
-  );
+  }, [filters, viewMode, notify]);
 
   const openMenu = (restaurantId) => {
     setActiveRestId(restaurantId);
+    setMenuData(null);
     setIncludeUnsafe(false);
     setMenuLoading(true);
   };
@@ -169,9 +139,14 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
   useEffect(() => {
     if (!activeRestId) return;
     const controller = new AbortController();
-    loadMenu(activeRestId, includeUnsafe, controller.signal);
+    const { signal } = controller;
+    const query = includeUnsafe ? '?includeUnsafe=true' : '';
+    apiRequest(`/api/restaurants/${encodeURIComponent(activeRestId)}/menu${query}`, { signal })
+      .then(data => { if (!signal.aborted) setMenuData(data); })
+      .catch(err => { if (!signal.aborted) notify('error', `${err.code}: ${err.message}`); })
+      .finally(() => { if (!signal.aborted) setMenuLoading(false); });
     return () => controller.abort();
-  }, [activeRestId, includeUnsafe, loadMenu]);
+  }, [activeRestId, includeUnsafe, notify]);
 
   const handleAdd = async (dishId) => {
     setAddingDishId(dishId);
@@ -585,7 +560,7 @@ export default function BrowseView({ user, meta, memory, onAddToCart, onOpenCart
                       <input
                         type="checkbox"
                         checked={includeUnsafe}
-                        onChange={(e) => setIncludeUnsafe(e.target.checked)}
+                        onChange={(e) => { setMenuLoading(true); setIncludeUnsafe(e.target.checked); }}
                         className="accent-orange-600"
                       />
                       Inspect blocked dishes too

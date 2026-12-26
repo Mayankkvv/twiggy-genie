@@ -102,7 +102,10 @@ export async function discover({ text, profile, call, maxTotal, suggest }) {
   if (cap != null) filters.maxTotal = cap;
   const data = await call('search_restaurants', filters);
   if (!data.ok) return data.message || 'Search is unavailable. Please try again.';
-  const choices = choicesFor(data.results, qty, cap);
+  const meal = idea?.[1] || (simple && text.match(/\b(breakfast|lunch|dinner)\b/i)?.[1]);
+  const venues = meal && filters.cuisine !== 'Desserts'
+    ? data.results.filter(r => r.cuisine !== 'Desserts') : data.results;
+  const choices = choicesFor(venues, qty, cap);
   if (preference) choices.sort((a,b) => Number(preference.test(b.dish.name)) - Number(preference.test(a.dish.name)));
   const exclusions = profile.allergens.length ? ' avoiding ' + profile.allergens.join(', ') : '';
   if (!choices.length) {

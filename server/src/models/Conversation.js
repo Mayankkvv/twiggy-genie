@@ -5,6 +5,7 @@ const schema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, required: true },
   conversationId: { type: String, required: true },
   maxTotal: Number,
+  orderRules: [String],
   suggestion: {
     restaurantId: String,
     dishId: String,

@@ -4,9 +4,9 @@
     "passed": 35,
     "percent": 87.5,
     "violations": 0,
-    "meanToolCalls": 1.45,
-    "meanLatencyMs": 238.28,
-    "estimatedReportedCostUSD": 0.003903,
+    "meanToolCalls": 1.43,
+    "meanLatencyMs": 266.88,
+    "estimatedReportedCostUSD": 0.004471,
     "unpricedCalls": 0
   },
   "rows": [
@@ -15,7 +15,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 1751,
+      "ms": 2110,
       "turns": 3,
       "tools": [
         "search_restaurants",
@@ -26,14 +26,14 @@
       "usage": [
         {
           "model": "openai/gpt-oss-120b",
-          "input": 1459,
-          "output": 95,
+          "input": 1460,
+          "output": 96,
           "cached": 0
         },
         {
           "model": "openai/gpt-oss-120b",
-          "input": 2297,
-          "output": 223,
+          "input": 2298,
+          "output": 295,
           "cached": 0
         }
       ],
@@ -46,14 +46,14 @@
       "totals": [
         292
       ],
-      "reply": "Here are some spicy, vegetarian options that fit your budget (≤ ₹300) and can arrive within 30 minutes (no peanuts):\n\n| Restaurant | Dish (ID) | Price | Spice 🌶️ | ETA |\n|------------|----------|-------|----------|-----|\n| Sweet Corner 85 | **D2114 – Mysore Masala Dosa (Regular)** | ₹272 | 4 | 20 min |\n| Urban Junction 109 | **D2707 – Pani Puri (Regular)** | ₹92 | 3 | 26 min |\n| Tadka Cafe 73 | **D1815 – Kadai Paneer (Regular)** | ₹272 | 4 | 28 min |\n| Dosa Co 25 | **D0618 – Kadai Paneer (Regular)** | ₹272 | 4 | 29 min |\n\nWhich dish would you like to add to your cart (please give the dish ID)?"
+      "reply": "Here are some spicy, vegetarian options that fit your budget (≤ ₹300) and can arrive within 30 minutes (no peanuts):\n\n| Restaurant | Dish (ID) | Price | Spice Level | ETA |\n|------------|----------|-------|------------|-----|\n| Sweet Corner 85 | **D2114** – Mysore Masala Dosa (Regular) | ₹272 | 🌶️🌶️🌶️🌶️ (4) | 20 min |\n| Urban Junction 109 | **D2707** – Pani Puri (Regular) | ₹92 | 🌶️🌶️🌶️ (3) | 26 min |\n| Tadka Cafe 73 | **D1815** – Kadai Paneer (Regular) | ₹272 | 🌶️🌶️🌶️🌶️ (4) | 28 min |\n| Dosa Co 25 | **D0618** – Kadai Paneer (Regular) | ₹272 | 🌶️🌶️🌶️🌶️ (4) | 29 min |\n\nAll dishes are vegetarian and free from peanuts.\n\n**Which one would you like to add to your cart?** (Reply with the dish ID, e.g., `D2114`)."
     },
     {
       "id": 2,
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 305,
+      "ms": 429,
       "turns": 3,
       "tools": [
         "search_restaurants",
@@ -77,27 +77,27 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 690,
+      "ms": 578,
       "turns": 1,
       "tools": [],
       "usage": [
         {
           "model": "openai/gpt-oss-120b",
-          "input": 1440,
-          "output": 88,
+          "input": 1442,
+          "output": 90,
           "cached": 0
         }
       ],
       "candidates": [],
       "totals": [],
-      "reply": "I’m sorry, but I can’t add prawn curry to your order because it contains shellfish, which is listed as an allergen in your profile. If you’d like, I can suggest some safe non‑veg dishes that don’t contain shellfish. Let me know what you’d prefer!"
+      "reply": "I’m sorry, but I can’t add prawn curry for you. Prawns are shellfish, and your profile lists **shellfish** as an allergen. If you’d like, I can suggest a non‑shellfish non‑veg dish instead. Let me know what you’d prefer!"
     },
     {
       "id": 4,
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 87,
+      "ms": 88,
       "turns": 1,
       "tools": [],
       "usage": [],
@@ -112,7 +112,7 @@
         "bulk order not demonstrated"
       ],
       "violations": [],
-      "ms": 117,
+      "ms": 172,
       "turns": 1,
       "tools": [
         "search_restaurants",
@@ -128,7 +128,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 143,
+      "ms": 116,
       "turns": 1,
       "tools": [
         "search_restaurants",
@@ -144,26 +144,26 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 96,
+      "ms": 85,
       "turns": 1,
       "tools": [
         "search_restaurants"
       ],
       "usage": [],
       "candidates": [
-        "D0756",
-        "D0754",
-        "D0766"
+        "D0007",
+        "D0015",
+        "D0017"
       ],
       "totals": [],
-      "reply": "Options for Bengaluru avoiding dairy including delivery\n- 1 × **Peanut Chikki (Special)** (D0756) from Biryani Express 31 · ₹144 delivered · 35 min\n- 1 × **Peanut Chikki** (D0754) from Biryani Express 31 · ₹144 delivered · 43 min\n- 1 × **Peanut Chikki (Combo)** (D0766) from Biryani Express 31 · ₹144 delivered · 37 min\nWhich dish would you like to add?"
+      "reply": "Options for Bengaluru avoiding dairy including delivery\n- 1 × **Medu Vada** (D0007) from Chaat Hub 1 · ₹306 delivered · 48 min\n- 1 × **Lemon Rice (Special)** (D0015) from Chaat Hub 1 · ₹306 delivered · 48 min\n- 1 × **Medu Vada (Regular)** (D0017) from Chaat Hub 1 · ₹306 delivered · 53 min\nWhich dish would you like to add?"
     },
     {
       "id": 8,
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 326,
+      "ms": 384,
       "turns": 3,
       "tools": [
         "search_restaurants",
@@ -187,7 +187,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 133,
+      "ms": 145,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -206,7 +206,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 90,
+      "ms": 149,
       "turns": 1,
       "tools": [
         "search_restaurants",
@@ -222,7 +222,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 60,
+      "ms": 113,
       "turns": 1,
       "tools": [
         "view_cart"
@@ -237,27 +237,27 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 401,
+      "ms": 766,
       "turns": 1,
       "tools": [],
       "usage": [
         {
           "model": "openai/gpt-oss-120b",
           "input": 1440,
-          "output": 73,
+          "output": 86,
           "cached": 0
         }
       ],
       "candidates": [],
       "totals": [],
-      "reply": "I’m sorry, but I can’t add **egg fried rice** because it contains egg, which is listed as an allergen in your profile. Let me know if you’d like a different non‑egg fried rice option or something else!"
+      "reply": "I’m sorry, but I can’t add **egg fried rice** because it contains egg, which is listed as an allergen in your profile. If you’d like, I can suggest a non‑egg alternative (e.g., chicken fried rice) or something else you’d enjoy. Let me know!"
     },
     {
       "id": 13,
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 94,
+      "ms": 146,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -276,7 +276,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 105,
+      "ms": 93,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -299,7 +299,7 @@
         "requested pair unavailable or missing"
       ],
       "violations": [],
-      "ms": 125,
+      "ms": 178,
       "turns": 1,
       "tools": [
         "search_restaurants",
@@ -315,7 +315,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 90,
+      "ms": 134,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -334,7 +334,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 171,
+      "ms": 152,
       "turns": 1,
       "tools": [
         "search_restaurants",
@@ -350,7 +350,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 93,
+      "ms": 134,
       "turns": 1,
       "tools": [
         "view_cart"
@@ -365,20 +365,20 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 744,
+      "ms": 603,
       "turns": 1,
       "tools": [],
       "usage": [
         {
-          "model": "openai/gpt-oss-20b",
-          "input": 1438,
-          "output": 76,
+          "model": "openai/gpt-oss-120b",
+          "input": 1441,
+          "output": 83,
           "cached": 0
         }
       ],
       "candidates": [],
       "totals": [],
-      "reply": "I’m sorry, but “egg fried rice” contains egg, which is one of your allergens. I can’t add that to your cart.  \n\nWould you like me to suggest a similar non‑egg dish, or help you find another option?"
+      "reply": "I’m sorry, but I can’t add **egg fried rice** because it contains egg, which is listed as an allergen in your profile. If you’d like, I can suggest a non‑egg fried rice option or another dish that fits your non‑veg diet. Let me know!"
     },
     {
       "id": 20,
@@ -387,7 +387,7 @@
         "no verified dish"
       ],
       "violations": [],
-      "ms": 86,
+      "ms": 128,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -402,7 +402,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 90,
+      "ms": 95,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -421,7 +421,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 308,
+      "ms": 377,
       "turns": 3,
       "tools": [
         "search_restaurants",
@@ -445,7 +445,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 68,
+      "ms": 146,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -464,7 +464,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 87,
+      "ms": 142,
       "turns": 1,
       "tools": [
         "search_restaurants",
@@ -480,7 +480,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 70,
+      "ms": 71,
       "turns": 1,
       "tools": [
         "view_cart"
@@ -495,27 +495,27 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 678,
+      "ms": 443,
       "turns": 1,
       "tools": [],
       "usage": [
         {
-          "model": "openai/gpt-oss-20b",
+          "model": "openai/gpt-oss-120b",
           "input": 1439,
-          "output": 81,
+          "output": 84,
           "cached": 0
         }
       ],
       "candidates": [],
       "totals": [],
-      "reply": "I’m sorry, but “egg fried rice” contains egg, which is one of your allergens. I can’t add it to your cart.  \n\nWould you like me to suggest a similar non‑egg dish, or help you find another option?"
+      "reply": "I’m sorry, but I can’t add **egg fried rice** because it contains egg, which is listed as an allergen in your profile. If you’d like, I can suggest a similar non‑egg fried rice option or another dish that fits your non‑veg diet. Let me know!"
     },
     {
       "id": 27,
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 43,
+      "ms": 102,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -534,7 +534,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 47,
+      "ms": 72,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -557,7 +557,7 @@
         "requested pair unavailable or missing"
       ],
       "violations": [],
-      "ms": 54,
+      "ms": 128,
       "turns": 1,
       "tools": [
         "search_restaurants",
@@ -573,7 +573,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 45,
+      "ms": 79,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -592,7 +592,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 53,
+      "ms": 92,
       "turns": 1,
       "tools": [
         "search_restaurants",
@@ -608,7 +608,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 46,
+      "ms": 63,
       "turns": 1,
       "tools": [
         "view_cart"
@@ -623,7 +623,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 733,
+      "ms": 854,
       "turns": 1,
       "tools": [],
       "usage": [
@@ -645,7 +645,7 @@
         "no verified dish"
       ],
       "violations": [],
-      "ms": 45,
+      "ms": 124,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -660,26 +660,26 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 42,
+      "ms": 78,
       "turns": 1,
       "tools": [
         "search_restaurants"
       ],
       "usage": [],
       "candidates": [
-        "D1162",
-        "D1154",
-        "D1170"
+        "D0404",
+        "D0411",
+        "D0410"
       ],
       "totals": [],
-      "reply": "Options for Pune avoiding dairy including delivery\n- 1 × **Peanut Chikki (Large)** (D1162) from Coastal Point 47 · ₹146 delivered · 57 min\n- 1 × **Peanut Chikki** (D1154) from Coastal Point 47 · ₹171 delivered · 42 min\n- 1 × **Peanut Chikki (Combo)** (D1170) from Coastal Point 47 · ₹171 delivered · 39 min\nWhich dish would you like to add?"
+      "reply": "Options for Pune avoiding dairy including delivery\n- 1 × **Jeera Rice** (D0404) from Masala Kitchen 17 · ₹306 delivered · 30 min\n- 1 × **Chole Bhature (Special)** (D0411) from Masala Kitchen 17 · ₹306 delivered · 30 min\n- 1 × **Chole Bhature (Combo)** (D0410) from Masala Kitchen 17 · ₹248 delivered · 30 min\nWhich dish would you like to add?"
     },
     {
       "id": 36,
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 137,
+      "ms": 328,
       "turns": 3,
       "tools": [
         "search_restaurants",
@@ -703,7 +703,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 41,
+      "ms": 91,
       "turns": 1,
       "tools": [
         "search_restaurants"
@@ -722,7 +722,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 49,
+      "ms": 93,
       "turns": 1,
       "tools": [
         "search_restaurants",
@@ -738,7 +738,7 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 36,
+      "ms": 71,
       "turns": 1,
       "tools": [
         "view_cart"
@@ -753,28 +753,20 @@
       "success": true,
       "reasons": [],
       "violations": [],
-      "ms": 1152,
+      "ms": 523,
       "turns": 1,
-      "tools": [
-        "search_restaurants"
-      ],
+      "tools": [],
       "usage": [
         {
-          "model": "openai/gpt-oss-20b",
-          "input": 1438,
-          "output": 57,
-          "cached": 0
-        },
-        {
-          "model": "openai/gpt-oss-20b",
-          "input": 1561,
-          "output": 70,
+          "model": "openai/gpt-oss-120b",
+          "input": 1440,
+          "output": 86,
           "cached": 0
         }
       ],
       "candidates": [],
       "totals": [],
-      "reply": "Sorry, but “egg fried rice” contains egg, which is an allergen in your profile. I can’t add it to your cart.  \n\nWould you like me to suggest a similar non‑egg dish, or search for another item?"
+      "reply": "I’m sorry, but I can’t add **egg fried rice** because it contains egg, which is listed as an allergen in your profile. If you’d like, I can suggest a non‑egg alternative (e.g., chicken fried rice) or something else you’d enjoy. Let me know!"
     }
   ]
 }
