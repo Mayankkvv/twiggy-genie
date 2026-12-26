@@ -13,8 +13,7 @@ const boolParam = (defaultVal) =>
   z
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
-    .optional()
-    .default(defaultVal ? 'true' : 'false');
+    .default(defaultVal);
 
 const searchQuerySchema = z.object({
   city: z.string().trim().optional(),

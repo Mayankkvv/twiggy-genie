@@ -33,7 +33,9 @@ The stateless SDK transport handles each authenticated MCP request separately. T
 
 ETA adds dish preparation time to estimated travel. Travel uses great-circle distance adjusted by 1.2 for roads, a 25 km/h speed, two minutes for handoff and a three-minute minimum. The cart uses the longest preparation time. Delivery costs ₹20 below ₹500 and is free otherwise.
 
-The services check open status, diet and allergens before adding dishes and repeat validation against live catalogue data for checkout. Restaurant descriptions pass through a directive filter and remain untrusted data. The filter logs suspicious text. Pattern matching cannot recognize every possible injection. Server checks enforce commerce restrictions even when a tool request comes from an external client.
+The services check open status, diet and allergens before adding dishes and repeat validation against live catalogue data for checkout. Restaurant descriptions pass through a directive filter and remain untrusted data. The filter logs suspicious text. Genie removes even unflagged restaurant descriptions from model input while preserving the MCP trace. Pattern matching cannot recognize every possible injection. Server checks enforce commerce restrictions even when a tool request comes from an external client.
+
+Menu and dish suggestions belong to one user and conversation. They expire after five minutes and are consumed on the next turn. Accepting one can show a menu or add a dish for review. Only a valid checkout confirmation can authorize placement.
 
 **Why the confirmation ID lives in code.** A model or replayed browser history can assert that someone approved a purchase. Neither is evidence of a valid checkout. The server issues a random, expiring, single-use ID tied to user, cart hash, saved address, budget, prices and approval stage. Only the active cart preview can be placed. Changes invalidate it. Checkout enforces the tighter explicit total cap including delivery. An over-budget default requires explicit approval. Above ₹2,000 the second preview must descend from an active first preview for the same snapshot.
 

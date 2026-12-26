@@ -5,6 +5,13 @@ const schema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, required: true },
   conversationId: { type: String, required: true },
   maxTotal: Number,
+  suggestion: {
+    restaurantId: String,
+    dishId: String,
+    quantity: Number,
+    city: String,
+    expiresAt: Date,
+  },
   pending: {
     confirmationId: String,
     expiresAt: Date,

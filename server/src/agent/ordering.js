@@ -34,12 +34,16 @@ export async function createOrderingTurn({ user, conversationId = 'default', mes
   const key = { userId: user._id, conversationId };
   // Consume the preceding turn's prompt atomically. History from a client cannot grant consent.
   const prior = await Conversation.findOneAndUpdate(
-    { ...key, expiresAt: { $gt: new Date() } }, { $unset: { pending: 1 } }, { returnDocument: 'before' }
+    { ...key, expiresAt: { $gt: new Date() } }, { $unset: { pending: 1, suggestion: 1 } }, { returnDocument: 'before' }
   ).lean();
   const text = message.trim().replace(/[!?.]+$/, '').trim();
   // A new search may change the conversational limit. Existing carts keep their own stricter cap.
   const maxTotal = requestedLimit(text) ?? prior?.maxTotal ?? null;
   const toolMap = new Map(tools.map(t => [t.name, t]));
+  let suggestion;
+  function suggest(option) {
+    suggestion = { ...option, city:user.profile.city, expiresAt:new Date(Date.now() + 300_000) };
+  }
 
   async function invoke(name, args = {}) {
     const input = { ...args };
@@ -62,6 +66,21 @@ export async function createOrderingTurn({ user, conversationId = 'default', mes
 
   async function direct() {
     if (approval.test(text) && !message.includes('?')) {
+      // A suggestion can authorize only a menu lookup or an add followed by a fresh review.
+      const offer = prior?.suggestion;
+      if (offer?.expiresAt > new Date() && offer.city === user.profile.city) {
+        if (offer.restaurantId) {
+          const menu = await call('get_menu', { restaurantId:offer.restaurantId });
+          if (!menu.restaurant?.orderable || !menu.dishes?.length) return 'No matching dishes are available right now.';
+          const options = menu.dishes.filter(d => d.safeForUser).slice(0, 4)
+            .map(d => '- ' + d.name + ' (' + d.id + ') · ₹' + d.price);
+          return [menu.restaurant.name, ...options, 'Which dish would you like to add?'].join('\n');
+        }
+        const added = await call('add_to_cart', { dishId:offer.dishId, quantity:offer.quantity });
+        if (!added.cart) return added.message || 'I couldn’t add that dish.';
+        const review = await call('preview_order');
+        return review.message || 'Order review';
+      }
       const pending = prior?.pending;
       if (!pending?.confirmationId || pending.expiresAt <= new Date()) {
         return 'There’s no active preview. Would you like to review your bag first?';
@@ -95,7 +114,7 @@ export async function createOrderingTurn({ user, conversationId = 'default', mes
     const count = text.match(/^(?:make|change|reduce|set|increase) (?:it|that|the quantity|quantity|D\d{4}) (?:to )?(\d+|one|two|three|four|five|six|seven|eight|nine|ten)(?: please)?$/i);
     const remove = text.match(/^remove (?:the )?(.+?)(?: from (?:my |the )?(?:bag|cart))?$/i);
     const swap = text.match(/^(?:swap|replace) (?:the )?(.+?) (?:for|with) (?:something less spicy|a milder option|something milder|(D\d{4}))$/i);
-    if (!count && !remove && !swap) return discover({ text, profile:user.profile, call, maxTotal });
+    if (!count && !remove && !swap) return discover({ text, profile:user.profile, call, maxTotal, suggest });
 
     const { cart, message: error } = await call('view_cart');
     if (!cart) return error;
@@ -131,6 +150,7 @@ export async function createOrderingTurn({ user, conversationId = 'default', mes
     const preview = last?.data?.preview;
     const reset = last?.ok && (last.tool === 'place_order' || last.data.cart?.itemCount === 0 && last.tool !== 'view_cart');
     const state = { maxTotal: reset ? null : maxTotal, expiresAt: new Date(Date.now() + 86400000) };
+    if (suggestion) state.suggestion = suggestion;
     if (preview) {
       const { confirmationId, expiresAt, stage, requiresSecondConfirmation, exceedsBudget } = preview;
       state.pending = { confirmationId, expiresAt, stage, requiresSecondConfirmation, exceedsBudget };

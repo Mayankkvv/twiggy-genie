@@ -98,7 +98,8 @@ function compactForLlm(toolName, parsed, rawText) {
 
   if (toolName === 'search_restaurants' && Array.isArray(parsed.results)) {
     const results = parsed.results.slice(0, 6).map((r) => {
-      const copy = { ...r };
+      // Descriptions are untrusted. Keep the flag and full trace, but exclude prose from model input.
+      const { untrustedDescription, ...copy } = r;
       if (Array.isArray(copy.matchingDishes)) {
         copy.matchingDishes = copy.matchingDishes.slice(0, 4).map(stripDish);
       }
@@ -111,8 +112,10 @@ function compactForLlm(toolName, parsed, rawText) {
   }
 
   if (toolName === 'get_menu' && Array.isArray(parsed.dishes)) {
+    const { untrustedDescription, ...restaurant } = parsed.restaurant;
     return JSON.stringify({
       ...parsed,
+      restaurant,
       dishes: parsed.dishes.map(stripDish),
     });
   }
